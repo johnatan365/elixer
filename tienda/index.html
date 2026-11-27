@@ -232,7 +232,7 @@ footer a:hover{color:#fff}
         <a class="btn ghost" href="#productos">Productos</a>
       </div>
     </div>
-    <div class="hero-img"><img src="img/k-magico.webp" alt="Kit Mágico Elixer: Proteína Capilar, Bomba de Frutas y Shampoo" fetchpriority="high"/></div>
+    <div class="hero-img"><img src="/tienda/img/k-magico.webp" alt="Kit Mágico Elixer: Proteína Capilar, Bomba de Frutas y Shampoo" fetchpriority="high"/></div>
   </div>
 </section>
 
@@ -268,7 +268,7 @@ footer a:hover{color:#fff}
 <section class="sec ba" id="resultados">
   <div class="wrap">
     <div class="ba-img">
-      <img src="img/antes-despues.webp" alt="Antes y después del tratamiento Elixer de una clienta" loading="lazy"/>
+      <img src="/tienda/img/antes-despues.webp" alt="Antes y después del tratamiento Elixer de una clienta" loading="lazy"/>
       <span class="ba-lbl l">Antes</span><span class="ba-lbl r">Después</span>
     </div>
     <div>
@@ -423,7 +423,7 @@ const fmt=n=>'$'+n.toLocaleString('es-CO');
 function card(p){
   const off=p.was?Math.round((1-p.price/p.was)*100):0;
   return `<article class="card">
-    <div class="ph" onclick="openPM('${p.id}')">${p.tag?`<span class="tag${p.gold?' gold':''}">${p.tag}</span>`:''}<img src="img/${p.img}" alt="${p.name}" loading="lazy"/></div>
+    <div class="ph" onclick="openPM('${p.id}')">${p.tag?`<span class="tag${p.gold?' gold':''}">${p.tag}</span>`:''}<img src="/tienda/img/${p.img}" alt="${p.name}" loading="lazy"/></div>
     <div class="bd">
       <h3>${p.name}</h3>
       <p class="ds">${p.desc}</p>
@@ -441,7 +441,7 @@ const TESTI=[
   ['t-primera.webp','Primera aplicación'],['t-recuperado.webp','Segunda aplicación'],['t-hidratacion.webp','Volvió a pedir para su familia'],
   ['t-crecido.webp','Clienta Elixer'],['t-shampoo.webp','Shampoo Bomba de Frutas']
 ];
-$('wa-grid').innerHTML=TESTI.map(([f,c])=>`<figure class="wa"><img src="img/${f}" alt="Mensaje de una clienta por WhatsApp: ${c}" loading="lazy"/><figcaption class="wa-cap"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>Mensaje real · ${c}</figcaption></figure>`).join('');
+$('wa-grid').innerHTML=TESTI.map(([f,c])=>`<figure class="wa"><img src="/tienda/img/${f}" alt="Mensaje de una clienta por WhatsApp: ${c}" loading="lazy"/><figcaption class="wa-cap"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>Mensaje real · ${c}</figcaption></figure>`).join('');
 
 /* videos de clientas (Google Drive) */
 const VIDS=[['1nkR9V0xAOxVQ7R1vCJI1u_rBp6Hijr77','Ruth'],['1doktm8R-QslwokcaDxjV8eAwNHqrpcZK','Gloria'],['1sILv32YRGHsZL9Q5ejdk9i_V9wmnbUey','Lisseth'],['1rJ488GOZahoAkFAaZm4FkDNbpe5-qUWe','Kit Mágico']];
@@ -452,7 +452,7 @@ function playVid(el,id){if(el.querySelector('iframe'))return;el.innerHTML=`<ifra
 function openPM(id){
   const p=ALL.find(x=>x.id===id);
   $('pm-box').innerHTML=`<button class="x" onclick="closePM()" aria-label="Cerrar">×</button>
-    <div class="pm-img"><img src="img/${p.img}" alt="${p.name}"/></div>
+    <div class="pm-img"><img src="/tienda/img/${p.img}" alt="${p.name}"/></div>
     <div class="pm-bd">
       <h3>${p.name}</h3>
       <div class="price"><b style="font-size:22px">${fmt(p.price)}</b>${p.was?`<s>${fmt(p.was)}</s><span class="save">Ahorras ${fmt(p.was-p.price)}</span>`:''}</div>
@@ -495,7 +495,7 @@ function render(){
   }
   let h='';
   for(const id in cart){const p=ALL.find(x=>x.id===id);
-    h+=`<div class="li"><img src="img/${p.img}" alt=""/><div><h4>${p.name}</h4><div class="p">${fmt(p.price*cart[id])}</div></div>
+    h+=`<div class="li"><img src="/tienda/img/${p.img}" alt=""/><div><h4>${p.name}</h4><div class="p">${fmt(p.price*cart[id])}</div></div>
       <div class="qty"><button onclick="setQty('${id}',-1)" aria-label="Quitar">−</button><span>${cart[id]}</span><button onclick="setQty('${id}',1)" aria-label="Agregar">+</button></div></div>`;}
   h+=`<div class="ups"><h5>Complementa tu tratamiento</h5>${ADDONS.map(a=>`<label class="up"><img src="${a.img}" alt=""/><div>${a.name} <b>+${fmt(a.price)}</b><small>${a.sub}</small></div><input type="checkbox" ${addons[a.id]?'checked':''} onchange="toggleAddon('${a.id}')"/></label>`).join('')}</div>`;
   $('db').innerHTML=h;
