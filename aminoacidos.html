@@ -719,7 +719,7 @@ async function submitOrder(){
     const hashedName=await sha256(name.toLowerCase().trim());
     const hashedCountry=await sha256('co');
     if(typeof fbq!=='undefined'){
-      fbq('track','Purchase',{currency:'COP',value:total});
+      fbq('track','Purchase',{currency:'COP',value:total},{eventID:'ord-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
     }
   }catch(e){console.error('fbq advanced match error:',e);}
   window.location.href='/gracias.html';
@@ -785,7 +785,7 @@ async function submitModal(){
     const hashedName=await sha256(name.toLowerCase().trim());
     const hashedCountry=await sha256('co');
     if(typeof fbq!=='undefined'){
-      fbq('track','Purchase',{currency:'COP',value:total});
+      fbq('track','Purchase',{currency:'COP',value:total},{eventID:'ord-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
     }
   }catch(e){console.error('fbq advanced match error:',e);}
   window.location.href='/gracias.html';

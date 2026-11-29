@@ -564,7 +564,7 @@ async function submitOrder(){
     products:products,
     total_cop:tot,
     status:'pendiente',
-    notes:note?('[Tienda] '+note):'[Tienda]'
+    notes:'[Tienda · '+srcTag()+']'+(note?' '+note:'')
   }]);
 
   submitting=false;
@@ -582,7 +582,7 @@ async function submitOrder(){
     const country=await sha256('co');
     if(typeof fbq!=='undefined'){
       fbq('init','1284056950349379',{ph:ph,fn:fn,country:country});
-      fbq('track','Purchase',{currency:'COP',value:tot});
+      fbq('track','Purchase',{currency:'COP',value:tot},{eventID:'ord-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
     }
   }catch(e){console.error('fbq advanced match error:',e);}
 
@@ -590,6 +590,9 @@ async function submitOrder(){
   window.location.href='/gracias.html';
 }
 
+/* guardar de dónde viene la visita (anuncio, red) para verlo en el admin */
+try{const q=new URLSearchParams(location.search);const src=[q.get('utm_source'),q.get('utm_content')].filter(Boolean).join(' / ')||(q.get('fbclid')?'facebook (anuncio)':'');if(src)sessionStorage.setItem('elixer_src',src);}catch(e){}
+function srcTag(){try{return sessionStorage.getItem('elixer_src')||'directo'}catch(e){return 'directo'}}
 badge();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closePM();closeCart();}});
 </script>

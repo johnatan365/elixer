@@ -449,7 +449,7 @@ async function submitOrder(){
     const hashedCountry=await sha256('co');
     if(typeof fbq!=='undefined'){
       fbq('init','1284056950349379',{ph:hashedPhone,fn:hashedName,country:hashedCountry});
-      fbq('track','Purchase',{currency:'COP',value:total});
+      fbq('track','Purchase',{currency:'COP',value:total},{eventID:'ord-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
     }
   }catch(e){console.error('fbq error:',e);}
   window.location.href='/gracias.html';
