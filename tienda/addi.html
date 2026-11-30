@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tu pago con Addi — Elixer</title>
+<meta name="robots" content="noindex"/>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','1284056950349379');fbq('track','PageView');
+</script>
+<style>
+:root{--ink:#141414;--muted:#6b6b6b;--line:#ececec;--green:#1f8a4c;--blue:#0a3cff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Montserrat',system-ui,sans-serif;color:var(--ink);background:#f7f4ee;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:40px 16px}
+img.logo{height:44px;margin-bottom:28px}
+.card{background:#fff;border-radius:22px;max-width:460px;width:100%;padding:34px 26px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.06)}
+h1{font-family:'Cormorant Garamond',serif;font-size:32px;line-height:1.1;margin:14px 0 10px}
+p{color:var(--muted);font-size:14px;line-height:1.6}
+.ico{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto;font-size:30px;color:#fff}
+.spin{width:46px;height:46px;border:4px solid #e6ecff;border-top-color:var(--blue);border-radius:50%;margin:0 auto;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:15px;font:600 14px 'Montserrat';cursor:pointer;margin-top:12px;text-decoration:none}
+.btn.dark{background:var(--ink);color:#fff}.btn.blue{background:var(--blue);color:#fff}.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+.small{font-size:12px;margin-top:16px}
+.small a{color:var(--ink)}
+</style>
+</head>
+<body>
+<a href="/tienda"><img class="logo" src="/logo%20Elixer.png" alt="Elixer"/></a>
+<div class="card" id="box">
+  <div class="spin"></div>
+  <h1>Estamos confirmando tu pago con Addi</h1>
+  <p>Esto toma unos segundos. No cierres esta página.</p>
+</div>
+<script>
+const FN='https://jtjnzdbgelezdcdpipmv.supabase.co/functions/v1/addi';
+const q=new URLSearchParams(location.search);
+let info={};try{info=JSON.parse(sessionStorage.getItem('elixer_addi')||'{}')}catch(e){}
+const id=q.get('o')||info.id;
+const box=document.getElementById('box');
+const WA='https://wa.me/573041443377?text='+encodeURIComponent('Hola, hice un pedido en la tienda con Addi y necesito ayuda. Pedido: '+(id||'').slice(0,8));
+
+async function sha256(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function firePurchase(total){
+  try{
+    let done=false;try{done=sessionStorage.getItem('elixer_fired_'+id)==='1'}catch(e){}
+    if(done||typeof fbq==='undefined')return;
+    const ud={country:await sha256('co')};
+    if(info.ph){let p=String(info.ph).replace(/\D/g,'');if(!p.startsWith('57'))p='57'+p;ud.ph=await sha256(p)}
+    if(info.fn)ud.fn=await sha256(String(info.fn).toLowerCase().trim());
+    fbq('init','1284056950349379',ud);
+    fbq('track','Purchase',{currency:'COP',value:total},{eventID:'ord-'+id});
+    try{sessionStorage.setItem('elixer_fired_'+id,'1')}catch(e){}
+  }catch(e){console.error(e)}
+}
+function clearCart(){try{localStorage.removeItem('elixer_cart');sessionStorage.removeItem('elixer_addi')}catch(e){}}
+
+function approved(total){
+  firePurchase(total);clearCart();
+  setTimeout(()=>{location.href='/gracias.html?pago=addi'},1200);
+  box.innerHTML='<div class="ico" style="background:var(--green)">✓</div><h1>¡Addi aprobó tu compra!</h1><p>Tu pedido está pagado. Te llevamos a la confirmación…</p>';
+}
+function notApproved(st){
+  const msg=st==='PENDING'?'Addi todavía no nos confirma tu pago.':st==='ABANDONED'?'No terminaste el proceso en Addi.':'Addi no aprobó tu crédito esta vez.';
+  box.innerHTML=`<div class="ico" style="background:#f59e0b">!</div><h1>${msg}</h1>
+  <p>¡No te preocupes! Tu pedido sigue guardado. Puedes recibirlo y <b>pagarlo en efectivo al llegar</b>, con envío gratis.</p>
+  <button class="btn dark" id="cod">Pedir con pago contraentrega</button>
+  <button class="btn ghost" id="retry">Intentar de nuevo con Addi</button>
+  <p class="small">¿Dudas? <a href="${WA}">Escríbenos por WhatsApp</a></p>`;
+  document.getElementById('cod').onclick=async e=>{
+    e.target.disabled=true;e.target.textContent='Confirmando...';
+    const r=await fetch(FN+'?action=cod',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id})}).then(r=>r.json()).catch(()=>({}));
+    if(r.ok||r.reason==='approved'){await firePurchase(info.total||0);clearCart();location.href='/gracias.html';}
+    else{e.target.disabled=false;e.target.textContent='Pedir con pago contraentrega';alert('No pudimos confirmar. Escríbenos por WhatsApp y lo hacemos por ti.');}
+  };
+  document.getElementById('retry').onclick=async e=>{
+    e.target.disabled=true;e.target.textContent='Conectando con Addi...';
+    const r=await fetch(FN+'?action=create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id})}).then(r=>r.json()).catch(()=>({}));
+    if(r.url)location.href=r.url;else{e.target.disabled=false;e.target.textContent='Intentar de nuevo con Addi';}
+  };
+}
+async function check(n){
+  if(!id){box.innerHTML='<h1>No encontramos tu pedido</h1><p>Escríbenos y te ayudamos.</p><a class="btn dark" href="'+WA+'">WhatsApp</a>';return}
+  const r=await fetch(FN+'?action=status&o='+encodeURIComponent(id)).then(r=>r.json()).catch(()=>({}));
+  const st=String(r.addi_status||'');
+  if(st==='APPROVED')return approved(r.total||info.total||0);
+  if(r.payment_method==='contraentrega'){location.href='/gracias.html';return}
+  if(['REJECTED','DECLINED','ABANDONED','INTERNAL_ERROR'].includes(st))return notApproved(st);
+  if(n>=40)return notApproved('PENDING'); // ~2 minutos sin respuesta
+  setTimeout(()=>check(n+1),3000);
+}
+check(0);
+</script>
+</body>
+</html>

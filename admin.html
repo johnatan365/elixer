@@ -669,7 +669,7 @@ function renderTable(){
     return '<tr id="row-'+o.id+'" onclick="handleRowClick(event,\''+o.id+'\')">'+
       '<td onclick="event.stopPropagation()" style="width:36px;text-align:center;"><input type="checkbox" class="row-check" data-id="'+o.id+'" onchange="onRowCheck(this)"/></td>'+
       '<td style="color:#9CA3AF;font-size:12px;">#'+num+'</td>'+
-      '<td><span class="status-badge status-'+o.status+'">'+statusLabel(o.status)+'</span></td>'+
+      '<td><span class="status-badge status-'+o.status+'">'+statusLabel(o.status)+'</span>'+payBadge(o)+'</td>'+
       '<td style="font-size:12px;color:#374151;font-weight:500;">'+fecha+'</td>'+
       '<td style="font-size:12px;color:#6B7280;">'+hora+'</td>'+
       '<td class="name">'+o.customer_name+'</td>'+
@@ -706,6 +706,14 @@ function sourceBadge(s){
   return '<span class="source-badge '+cls+'">'+label+'</span>';
 }
 
+function payBadge(o){
+  if(o.payment_method!=='addi'&&!(o.addi_status||'').includes('CONTRAENTREGA'))return '';
+  const st=o.addi_status||'PENDING';
+  const map={APPROVED:['#DCFCE7','#16A34A','✓ PAGADO · ADDI'],PENDING:['#E6ECFF','#0A3CFF','⏳ ESPERANDO ADDI'],REJECTED:['#FEE2E2','#DC2626','✗ ADDI RECHAZÓ'],DECLINED:['#FEE2E2','#DC2626','✗ ADDI RECHAZÓ'],ABANDONED:['#FEF3C7','#D97706','ADDI SIN TERMINAR'],INTERNAL_ERROR:['#FEE2E2','#DC2626','ADDI ERROR']};
+  let m=map[st]||['#F3F4F6','#6B7280','ADDI → CONTRAENTREGA'];
+  if(st.includes('CONTRAENTREGA'))m=['#F3F4F6','#6B7280','ADDI → CONTRAENTREGA'];
+  return '<div style="margin-top:4px"><span style="display:inline-block;background:'+m[0]+';color:'+m[1]+';font-size:9.5px;font-weight:800;letter-spacing:.5px;border-radius:20px;padding:3px 8px;white-space:nowrap">'+m[2]+'</span></div>';
+}
 function statusLabel(s){
   return{pendiente:'⏳ Pendiente',confirmado:'✓ Confirmado',enviado:'🚚 Enviado',subido:'📤 Subido',entregado:'✅ Entregado',novedad:'⚠️ Novedad',anulado:'✗ Anulado',cancelado:'✗ Cancelado'}[s]||s;
 }
@@ -724,6 +732,7 @@ function openDrawer(id){
   document.getElementById('d-address').textContent=o.customer_address;
   document.getElementById('d-source-view').innerHTML=sourceBadge(o.source);
   document.getElementById('d-total').textContent='$'+(o.total_cop||0).toLocaleString('es-CO');
+  {const paid=o.payment_method==='addi'&&o.addi_status==='APPROVED';const lab=document.querySelector('.drawer-total span');if(lab)lab.innerHTML=paid?'Pagado con Addi <small style="font-weight:600;color:#16A34A">(despachar SIN recaudo)</small>':'Total contra entrega';}
   document.getElementById('d-status').value=o.status;
   document.getElementById('d-notes').value=o.notes||'';
   document.getElementById('save-success').style.display='none';

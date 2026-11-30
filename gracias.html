@@ -203,7 +203,7 @@
       </div>
       <div class="thanks-step">
         <div class="step-num">3</div>
-        <div class="step-text"><strong>Pago al recibir</strong><br>Pagas únicamente cuando el producto llega a la puerta de tu casa. <strong style="color:var(--gold)">Envío 100% gratis.</strong></div>
+        <div class="step-text" id="pay-step"><strong>Pago al recibir</strong><br>Pagas únicamente cuando el producto llega a la puerta de tu casa. <strong style="color:var(--gold)">Envío 100% gratis.</strong></div>
       </div>
     </div>
 
@@ -227,5 +227,12 @@
   </a>
 </footer>
 
+<script>
+if(new URLSearchParams(location.search).get('pago')==='addi'){
+  document.querySelector('.thanks-title').innerHTML='¡Tu pedido está<br><em>pagado</em>!';
+  const st=document.getElementById('pay-step');
+  if(st)st.innerHTML='<strong>Pagado con Addi</strong><br>Ya pagaste con Addi en cuotas. <strong style="color:var(--gold)">No pagas nada al recibir</strong>: el repartidor solo te entrega tu paquete. Envío 100% gratis.';
+}
+</script>
 </body>
 </html>
