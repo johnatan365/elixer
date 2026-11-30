@@ -165,6 +165,7 @@ footer a:hover{color:#fff}
 .qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:999px}
 .qty button{background:none;border:0;width:30px;height:30px;font-size:16px}
 .qty span{min-width:20px;text-align:center;font-size:13px;font-weight:600}
+.promo-ok{background:#e9f6ee;color:#1f8a4c;border-radius:12px;padding:12px 14px;font-size:13px;font-weight:600;margin-bottom:8px;line-height:1.45}
 .empty{text-align:center;color:var(--muted);padding:40px 0;font-size:14px}
 .ups{margin-top:18px}
 .ups h5{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
@@ -474,12 +475,33 @@ function total(){
   ADDONS.forEach(a=>{if(addons[a.id])t+=a.price});return t;
 }
 function badge(){const n=count();$('badge').textContent=n;$('badge').style.display=n?'flex':'none';}
+/* ===== COMBOS AUTOMÁTICOS: si los productos sueltos arman un combo igual o más barato, se convierten solos ===== */
+const RULES=[
+  {to:'kit_magico',need:{amino500:1,bomba:1,shampoo:1},msg:'Kit Mágico: ahorras $52.500'},
+  {to:'super_promo',need:{amino500:2},msg:'Super Promo: te regalamos el Shampoo 🎁'},
+  {to:'bomba_2x3',need:{bomba:3},msg:'Bomba de Frutas paga 2 lleva 3: ahorras $90.000'},
+  {to:'dos_bombas_shampoo',need:{bomba:2},msg:'2 Bombas + Shampoo gratis: ahorras $19.000 y te regalamos el Shampoo 🎁'},
+  {to:'kit_ritual',need:{amino500:1,shampoo:1},msg:'Kit Ritual 500 g: ahorras $13.500'},
+  {to:'kit_ritual_200',need:{amino200:1,shampoo:1},msg:'Kit Ritual 200 g: ahorras $15.000'},
+  {to:'bomba_shampoo',need:{bomba:1,shampoo:1},msg:'Bomba de Frutas + Shampoo: ahorras $20.000'}
+];
+let promoMsg='';
+function optimizeCart(){
+  const applied=[];let changed=true;
+  while(changed){changed=false;
+    for(const r of RULES){
+      if(Object.keys(r.need).every(k=>(cart[k]||0)>=r.need[k])){
+        for(const k in r.need){cart[k]-=r.need[k];if(cart[k]<=0)delete cart[k];}
+        cart[r.to]=(cart[r.to]||0)+1;applied.push(r.msg);changed=true;break;}
+    }}
+  if(applied.length){promoMsg='✨ Te aplicamos el mejor precio: '+[...new Set(applied)].join(' · ');save();}
+}
 function addToCart(id){
-  cart[id]=(cart[id]||0)+1;save();badge();
+  cart[id]=(cart[id]||0)+1;optimizeCart();save();badge();
   const b=$('add-'+id);if(b){b.classList.add('ok');b.textContent='✓ Agregado';setTimeout(()=>{b.classList.remove('ok');b.textContent='Agregar al carrito'},1400);}
   step='cart';openCart();
 }
-function setQty(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];save();badge();render();}
+function setQty(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];if(d>0)optimizeCart();save();badge();render();}
 function toggleAddon(id){addons[id]=!addons[id];render();}
 function openCart(){render();$('ov').classList.add('on');$('drawer').classList.add('on');document.body.style.overflow='hidden';}
 function closeCart(){$('ov').classList.remove('on');$('drawer').classList.remove('on');document.body.style.overflow='';}
@@ -493,7 +515,7 @@ function render(){
     $('db').innerHTML='<div class="empty">Tu carrito está vacío.<br/><br/><a class="btn" href="#combos" onclick="closeCart()">Ver combos</a></div>';
     $('df').innerHTML='';return;
   }
-  let h='';
+  let h=promoMsg?`<div class="promo-ok">${promoMsg}</div>`:'';promoMsg='';
   for(const id in cart){const p=ALL.find(x=>x.id===id);
     h+=`<div class="li"><img src="/tienda/img/${p.img}" alt=""/><div><h4>${p.name}</h4><div class="p">${fmt(p.price*cart[id])}</div></div>
       <div class="qty"><button onclick="setQty('${id}',-1)" aria-label="Quitar">−</button><span>${cart[id]}</span><button onclick="setQty('${id}',1)" aria-label="Agregar">+</button></div></div>`;}
