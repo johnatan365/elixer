@@ -55,10 +55,16 @@ async function firePurchase(total){
     try{sessionStorage.setItem('elixer_fired_'+id,'1')}catch(e){}
   }catch(e){console.error(e)}
 }
+function ck(n){const m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):''}
+function sendCapi(){
+  let fbc=ck('_fbc');
+  if(!fbc){try{const c=sessionStorage.getItem('elixer_fbclid');if(c)fbc='fb.1.'+(sessionStorage.getItem('elixer_fbclid_ts')||Date.now())+'.'+c}catch(e){}}
+  return fetch('https://jtjnzdbgelezdcdpipmv.supabase.co/functions/v1/meta-purchase',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id,fbp:ck('_fbp'),fbc:fbc,url:location.href})}).catch(()=>{});
+}
 function clearCart(){try{localStorage.removeItem('elixer_cart');sessionStorage.removeItem('elixer_addi')}catch(e){}}
 
 function approved(total){
-  firePurchase(total);clearCart();
+  firePurchase(total);sendCapi();clearCart();
   setTimeout(()=>{location.href='/gracias.html?pago=addi'},1200);
   box.innerHTML='<div class="ico" style="background:var(--green)">✓</div><h1>¡Addi aprobó tu compra!</h1><p>Tu pedido está pagado. Te llevamos a la confirmación…</p>';
 }
@@ -72,7 +78,7 @@ function notApproved(st){
   document.getElementById('cod').onclick=async e=>{
     e.target.disabled=true;e.target.textContent='Confirmando...';
     const r=await fetch(FN+'?action=cod',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id})}).then(r=>r.json()).catch(()=>({}));
-    if(r.ok||r.reason==='approved'){await firePurchase(info.total||0);clearCart();location.href='/gracias.html';}
+    if(r.ok||r.reason==='approved'){await firePurchase(info.total||0);await Promise.race([sendCapi(),new Promise(z=>setTimeout(z,1500))]);clearCart();location.href='/gracias.html';}
     else{e.target.disabled=false;e.target.textContent='Pedir con pago contraentrega';alert('No pudimos confirmar. Escríbenos por WhatsApp y lo hacemos por ti.');}
   };
   document.getElementById('retry').onclick=async e=>{

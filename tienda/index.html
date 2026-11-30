@@ -658,6 +658,7 @@ async function submitOrder(){
     }catch(e){
       console.error('Addi',e);
       await fetch(ADDI_FN+'?action=cod',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:orderId})}).catch(()=>{});
+      sendCapi(orderId);
       err.innerHTML='No pudimos conectar con Addi en este momento. <b>Tu pedido quedó guardado con pago contraentrega</b>; si prefieres cuotas, escríbenos por WhatsApp.';err.style.display='block';
       btn.disabled=false;btn.textContent='Ver confirmación';btn.onclick=()=>{cart={};save();location.href='/gracias.html'};
       return;
@@ -675,11 +676,20 @@ async function submitOrder(){
       fbq('track','Purchase',{currency:'COP',value:tot},{eventID:'ord-'+orderId});
     }
   }catch(e){console.error('fbq advanced match error:',e);}
+  await Promise.race([sendCapi(orderId),new Promise(r=>setTimeout(r,1500))]);
 
   cart={};save();
   window.location.href='/gracias.html';
 }
 
+/* Conversions API: avisa la compra a Meta desde el servidor (funciona aunque el iPhone bloquee el pixel) */
+function ck(n){const m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):''}
+function sendCapi(oid){
+  let fbc=ck('_fbc');
+  if(!fbc){try{const c=sessionStorage.getItem('elixer_fbclid');if(c)fbc='fb.1.'+(sessionStorage.getItem('elixer_fbclid_ts')||Date.now())+'.'+c}catch(e){}}
+  return fetch('https://jtjnzdbgelezdcdpipmv.supabase.co/functions/v1/meta-purchase',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:oid,fbp:ck('_fbp'),fbc:fbc,url:location.href})}).catch(()=>{});
+}
+try{const q=new URLSearchParams(location.search);const c=q.get('fbclid');if(c){sessionStorage.setItem('elixer_fbclid',c);sessionStorage.setItem('elixer_fbclid_ts',String(Date.now()))}}catch(e){}
 /* guardar de dónde viene la visita (anuncio, red) para verlo en el admin */
 try{const q=new URLSearchParams(location.search);const src=[q.get('utm_source'),q.get('utm_content')].filter(Boolean).join(' / ')||(q.get('fbclid')?'facebook (anuncio)':'');if(src)sessionStorage.setItem('elixer_src',src);}catch(e){}
 function srcTag(){try{return sessionStorage.getItem('elixer_src')||'directo'}catch(e){return 'directo'}}
