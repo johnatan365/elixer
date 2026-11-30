@@ -389,7 +389,10 @@ const COMBOS=[
   {id:'kit_ritual',name:'Kit Ritual 500 g',img:'k-ritual500.webp',price:117000,was:130500,
    desc:'Proteína Capilar 500 g + Shampoo 500 g.',
    bullets:['Proteína Capilar 500 g','Shampoo Bomba de Frutas 500 g']},
-  {id:'super_promo',name:'Super Promo: 2 Proteínas + Shampoo gratis',img:'k-superpromo.webp',price:158000,was:209500,tag:'Shampoo gratis',
+  {id:'amino_2x3',name:'Proteína Capilar: paga 2, lleva 3',img:'k-3proteinas.webp',price:158000,was:237000,tag:'Paga 2 lleva 3',gold:1,
+   desc:'3 Proteínas Capilares 500 g al precio de 2.',
+   bullets:['3 Proteínas Capilares 500 g','Pagas solo 2','Tratamiento para casi un año, o para compartir']},
+  {id:'super_promo',name:'Super Promo: 2 Proteínas + Shampoo gratis',img:'k-superpromo.webp',price:139000,was:209500,tag:'Shampoo gratis',
    desc:'2 Proteínas Capilares 500 g + Shampoo 500 g de regalo.',
    bullets:['2 Proteínas Capilares 500 g','Shampoo Bomba de Frutas 500 g de regalo','Ideal para compartir o para tener tratamiento por más tiempo']},
   {id:'kit_ritual_200',name:'Kit Ritual 200 g',img:'k-ritual200.webp',price:88000,was:103000,
@@ -476,25 +479,30 @@ function total(){
 }
 function badge(){const n=count();$('badge').textContent=n;$('badge').style.display=n?'flex':'none';}
 /* ===== COMBOS AUTOMÁTICOS: si los productos sueltos arman un combo igual o más barato, se convierten solos ===== */
-const RULES=[
-  {to:'kit_magico',need:{amino500:1,bomba:1,shampoo:1},msg:'Kit Mágico: ahorras $52.500'},
-  {to:'super_promo',need:{amino500:2},msg:'Super Promo: te regalamos el Shampoo 🎁'},
-  {to:'bomba_2x3',need:{bomba:3},msg:'Bomba de Frutas paga 2 lleva 3: ahorras $90.000'},
-  {to:'dos_bombas_shampoo',need:{bomba:2},msg:'2 Bombas + Shampoo gratis: ahorras $19.000 y te regalamos el Shampoo 🎁'},
-  {to:'kit_ritual',need:{amino500:1,shampoo:1},msg:'Kit Ritual 500 g: ahorras $13.500'},
-  {to:'kit_ritual_200',need:{amino200:1,shampoo:1},msg:'Kit Ritual 200 g: ahorras $15.000'},
-  {to:'bomba_shampoo',need:{bomba:1,shampoo:1},msg:'Bomba de Frutas + Shampoo: ahorras $20.000'}
+const PACKS=[ // en orden de prioridad; 'units' = lo que la clienta pidió (el Shampoo de regalo no cuenta)
+  {id:'amino_2x3',units:{amino500:3},msg:'Proteína paga 2 lleva 3: ahorras $79.000'},
+  {id:'bomba_2x3',units:{bomba:3},msg:'Bomba de Frutas paga 2 lleva 3: ahorras $90.000'},
+  {id:'kit_magico',units:{amino500:1,bomba:1,shampoo:1},msg:'Kit Mágico: ahorras $52.500'},
+  {id:'super_promo',units:{amino500:2},msg:'Super Promo: ahorras $19.000 y te regalamos el Shampoo 🎁'},
+  {id:'dos_bombas_shampoo',units:{bomba:2},msg:'2 Bombas: ahorras $19.000 y te regalamos el Shampoo 🎁'},
+  {id:'kit_ritual',units:{amino500:1,shampoo:1},msg:'Kit Ritual 500 g: ahorras $13.500'},
+  {id:'kit_ritual_200',units:{amino200:1,shampoo:1},msg:'Kit Ritual 200 g: ahorras $15.000'},
+  {id:'bomba_shampoo',units:{bomba:1,shampoo:1},msg:'Bomba de Frutas + Shampoo: ahorras $20.000'}
 ];
 let promoMsg='';
 function optimizeCart(){
-  const applied=[];let changed=true;
-  while(changed){changed=false;
-    for(const r of RULES){
-      if(Object.keys(r.need).every(k=>(cart[k]||0)>=r.need[k])){
-        for(const k in r.need){cart[k]-=r.need[k];if(cart[k]<=0)delete cart[k];}
-        cart[r.to]=(cart[r.to]||0)+1;applied.push(r.msg);changed=true;break;}
-    }}
-  if(applied.length){promoMsg='✨ Te aplicamos el mejor precio: '+[...new Set(applied)].join(' · ');save();}
+  // 1) pasar todo a productos sueltos
+  const u={};const before=JSON.stringify(cart);
+  for(const id in cart){const pk=PACKS.find(x=>x.id===id);
+    if(pk){for(const k in pk.units)u[k]=(u[k]||0)+pk.units[k]*cart[id];}else u[id]=(u[id]||0)+cart[id];}
+  // 2) armar los combos más baratos
+  const out={},applied=[];
+  for(const pk of PACKS){while(Object.keys(pk.units).every(k=>(u[k]||0)>=pk.units[k])){
+    for(const k in pk.units)u[k]-=pk.units[k];out[pk.id]=(out[pk.id]||0)+1;applied.push(pk.msg);}}
+  for(const k in u)if(u[k]>0)out[k]=(out[k]||0)+u[k];
+  cart=out;
+  if(JSON.stringify(cart)!==before&&applied.length)promoMsg='✨ Te aplicamos el mejor precio: '+[...new Set(applied)].join(' · ');
+  save();
 }
 function addToCart(id){
   cart[id]=(cart[id]||0)+1;optimizeCart();save();badge();
