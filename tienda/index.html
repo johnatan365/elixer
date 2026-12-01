@@ -421,10 +421,7 @@ const COMBOS=[
    bullets:['Bomba de Frutas 500 g','Shampoo Bomba de Frutas 500 g']},
   {id:'dos_bombas_shampoo',name:'2 Bombas de Frutas + Shampoo gratis',img:'k-2bombas-shampoo.webp',price:139000,was:209500,tag:'Shampoo gratis',
    desc:'2 Bombas de Frutas 500 g + Shampoo 500 g de regalo.',
-   bullets:['2 Bombas de Frutas 500 g','Shampoo Bomba de Frutas 500 g de regalo']},
-  {id:'bomba_2x3',name:'Bomba de Frutas: paga 2, lleva 3',img:'k-3bombas.webp',price:158000,was:237000,tag:'Paga 2 lleva 3',
-   desc:'3 Bombas de Frutas 500 g al precio de 2.',
-   bullets:['3 Bombas de Frutas 500 g','Pagas solo 2']}
+   bullets:['2 Bombas de Frutas 500 g','Shampoo Bomba de Frutas 500 g de regalo']}
 ];
 const ADDONS=[
   {id:'gorro_termico',name:'Gorro Térmico',img:'/addon_gorro_termico.webp',price:29500,sub:'Potencia la absorción de la proteína'},
@@ -497,13 +494,12 @@ function badge(){const n=count();$('badge').textContent=n;$('badge').style.displ
 /* ===== COMBOS AUTOMÁTICOS: si los productos sueltos arman un combo igual o más barato, se convierten solos ===== */
 const PACKS=[ // en orden de prioridad; 'units' = lo que la clienta pidió (el Shampoo de regalo no cuenta)
   {id:'amino_2x3',units:{amino500:3},msg:'Proteína paga 2 lleva 3: ahorras $79.000'},
-  {id:'bomba_2x3',units:{bomba:3},msg:'Bomba de Frutas paga 2 lleva 3: ahorras $90.000'},
   {id:'kit_magico',units:{amino500:1,bomba:1,shampoo:1},msg:'Kit Mágico: ahorras $52.500'},
   {id:'super_promo',units:{amino500:2},msg:'Super Promo: ahorras $19.000 y te regalamos el Shampoo 🎁'},
   {id:'dos_bombas_shampoo',units:{bomba:2},msg:'2 Bombas: ahorras $19.000 y te regalamos el Shampoo 🎁'},
   {id:'kit_ritual',units:{amino500:1,shampoo:1},msg:'Kit Ritual 500 g: ahorras $13.500'},
   {id:'kit_ritual_200',units:{amino200:1,shampoo:1},msg:'Kit Ritual 200 g: ahorras $15.000'},
-  {id:'bomba_shampoo',units:{bomba:1,shampoo:1},msg:'Bomba de Frutas + Shampoo: ahorras $20.000'}
+  {id:'bomba_shampoo',units:{bomba:1,shampoo:1},msg:'Bomba de Frutas + Shampoo: ahorras $13.500'}
 ];
 let promoMsg='';
 function optimizeCart(){
