@@ -743,6 +743,8 @@ function openDrawer(id){
   if(o.customer_note){document.getElementById('d-notes-section').style.display='block';document.getElementById('d-customer-notes').textContent=o.customer_note;}
   else{document.getElementById('d-notes-section').style.display='none';}
   const prodLines=(Array.isArray(o.products)?o.products:[]).map(p=>(p.qty?p.qty+'× ':'')+p.name+' — $'+(p.price||0).toLocaleString('es-CO')).join('\n');
+  // Solo lo que escribió la clienta: se quita la etiqueta interna de origen [Tienda · fb / anuncio]
+  const cliNote=String(o.customer_note||o.notes||'').replace(/\[[^\]]*\]/g,'').trim();
   const msg=encodeURIComponent(
 'Hola '+o.customer_name+', te escribimos del equipo de *Elixer Colombia*.\n\n'+
 'Queremos confirmar contigo los datos de tu pedido:\n\n'+
@@ -750,7 +752,7 @@ function openDrawer(id){
 '*Ciudad:* '+(o.customer_city||'-')+'\n\n'+
 '*Pedido:*\n'+prodLines+'\n\n'+
 '*Total: $'+(o.total_cop||0).toLocaleString('es-CO')+' COP*\n\n'+
-((o.customer_note||o.notes)?'*Nota del cliente:* '+(o.customer_note||o.notes)+'\n\n':'')+
+(cliNote?'*Indicaciones de entrega:* '+cliNote+'\n\n':'')+
 'Por favor conf\u00edrmanos que los datos est\u00e1n correctos para proceder con el env\u00edo.'
   );
   document.getElementById('d-whatsapp').href='https://wa.me/57'+o.customer_phone.replace(/\D/g,'')+'?text='+msg;
