@@ -186,6 +186,15 @@ body{
 .btn-submit:hover{background-position:right center;transform:translateY(-2px);}
 .btn-submit:disabled{opacity:.5;cursor:not-allowed;}
 .form-err{color:#c0392b;font-size:12px;margin-top:8px;display:none;}
+.pay{display:grid;gap:10px;margin-top:4px}
+.pay label{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--cream-deeper);border-radius:10px;padding:12px 14px;cursor:pointer;background:var(--white)}
+.pay label.on{border-color:var(--gold);background:rgba(240,217,176,.18)}
+.pay input{margin-top:3px;width:18px;height:18px;accent-color:var(--gold);flex:0 0 18px}
+.pay b{font-size:14px;color:var(--text-dark)}.pay small{display:block;color:var(--text-soft);font-size:12px;margin-top:2px;line-height:1.4}
+.pay .rec{font-size:10px;font-weight:700;background:#e9f6ee;color:#1f8a4c;border-radius:999px;padding:2px 8px;margin-left:6px}
+.addi-tag{background:#0a3cff;color:#fff;font-weight:800;font-size:10px;letter-spacing:.5px;border-radius:5px;padding:2px 6px;display:inline-block;line-height:1.4;font-family:system-ui,sans-serif}
+#addi-fields{display:none}
+.btn-next.addi{background:#0a3cff}
 .modal-nav{display:flex;gap:10px;margin-top:16px;}
 .btn-back{
   flex:1;padding:14px;background:var(--cream-dark);
@@ -249,6 +258,8 @@ let selectedPack=null;
 let selectedAddons={};
 let currentStep=1;
 let submitting=false;
+let payMethod='contraentrega';
+const ADDI_SLUG='jaxper-ecommerce',ADDI_MIN=50000,ADDI_MAX=3000000,ADDI_FN='https://jtjnzdbgelezdcdpipmv.supabase.co/functions/v1/addi';
 
 // ── MODAL ──
 function openModal(){
@@ -300,6 +311,7 @@ function renderStep1(){
       <div class="pack-desc">${p.desc}</div>
       <div class="pack-price">$${p.price.toLocaleString('es-CO')}</div>
       <div class="pack-envio">✓ Envío gratis a toda Colombia • Pago contraentrega</div>
+      <div onclick="event.stopPropagation()" style="margin-top:4px"><addi-widget price="${p.price}" ally-slug="${ADDI_SLUG}"></addi-widget></div>
     </div>`).join('')}
   </div>
   <div class="modal-nav">
@@ -365,13 +377,13 @@ function renderStep3(){
   <div class="order-summary">
     <div class="os-title">Resumen de tu pedido</div>
     ${lines}
-    <div class="os-total"><span>Total contraentrega</span><span>$${total.toLocaleString('es-CO')}</span></div>
+    <div class="os-total"><span>Total</span><span>$${total.toLocaleString('es-CO')}</span></div>
   </div>
   <label class="form-lbl">Nombre completo *</label>
   <input id="f-name" class="form-inp" type="text" placeholder="Tu nombre y apellido"/>
   <label class="form-lbl">Teléfono / WhatsApp *</label>
   <input id="f-phone" class="form-inp" type="tel" placeholder="3XX XXX XXXX"/>
-  <label class="form-lbl">Correo electrónico (opcional)</label>
+  <label class="form-lbl" id="lbl-email">Correo electrónico (opcional)</label>
   <input id="f-email" class="form-inp" type="email" placeholder="tucorreo@gmail.com" autocomplete="email"/>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
     <div>
@@ -387,12 +399,38 @@ function renderStep3(){
   <input id="f-address" class="form-inp" type="text" placeholder="Calle, barrio, número de casa..."/>
   <label class="form-lbl">Nota (opcional)</label>
   <input id="f-note" class="form-inp" type="text" placeholder="Instrucciones especiales..."/>
+  <label class="form-lbl">¿Cómo quieres pagar?</label>
+  <div class="pay" id="pay">
+    <label class="${payMethod==='contraentrega'?'on':''}"><input type="radio" name="pay" value="contraentrega" ${payMethod==='contraentrega'?'checked':''} onchange="setPay(this.value)"/><div><b>Pago contraentrega</b><span class="rec">Más elegido</span><small>Pagas en efectivo cuando el producto llega a tu casa.</small></div></label>
+    <label class="${payMethod==='addi'?'on':''}"><input type="radio" name="pay" value="addi" ${payMethod==='addi'?'checked':''} onchange="setPay(this.value)"/><div><b><span class="addi-tag" style="vertical-align:1px;margin-right:4px">ADDI</span>Paga a cuotas con Addi</b><small>Divide tu compra en cuotas. Solo necesitas tu cédula y tu celular; la aprobación toma minutos.</small></div></label>
+  </div>
+  <div id="addi-fields" style="${payMethod==='addi'?'display:block':''}">
+    <label class="form-lbl">Cédula *</label>
+    <input id="f-cc" class="form-inp" inputmode="numeric" placeholder="Número de cédula"/>
+    <div style="font-size:11px;color:var(--text-soft);margin-top:6px">Addi la usa para estudiar tu crédito junto con tu correo. Nosotros no vemos tu información financiera.</div>
+  </div>
   <div class="form-err" id="form-err">Por favor completa todos los campos obligatorios.</div>
   <div class="modal-nav">
     <button class="btn-back" onclick="goBack()">← Atrás</button>
-    <button class="btn-next" id="btn-submit" onclick="submitOrder()">Confirmar pedido</button>
+    <button class="btn-next${payMethod==='addi'?' addi':''}" id="btn-submit" onclick="submitOrder()">${payMethod==='addi'?'Continuar con Addi →':'Confirmar pedido'}</button>
   </div>`;
 }
+function setPay(v){
+  payMethod=v;
+  document.querySelectorAll('#pay label').forEach(l=>l.classList.toggle('on',l.querySelector('input').value===v));
+  document.getElementById('addi-fields').style.display=v==='addi'?'block':'none';
+  document.getElementById('lbl-email').textContent=v==='addi'?'Correo electrónico *':'Correo electrónico (opcional)';
+  const b=document.getElementById('btn-submit');b.textContent=v==='addi'?'Continuar con Addi →':'Confirmar pedido';b.classList.toggle('addi',v==='addi');
+}
+function ck(n){const m=document.cookie.match('(?:^|; )'+n+'=([^;]*)');return m?decodeURIComponent(m[1]):''}
+function sendCapi(oid){
+  let fbc=ck('_fbc');
+  if(!fbc){try{const c=sessionStorage.getItem('elixer_fbclid');if(c)fbc='fb.1.'+(sessionStorage.getItem('elixer_fbclid_ts')||Date.now())+'.'+c}catch(e){}}
+  return fetch('https://jtjnzdbgelezdcdpipmv.supabase.co/functions/v1/meta-purchase',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:oid,fbp:ck('_fbp'),fbc:fbc,url:location.href})}).catch(()=>{});
+}
+function srcTag(){let s='';try{s=sessionStorage.getItem('elixer_src')||''}catch(e){}return s?'Cremosos · '+s:'Cremosos'}
+try{const q=new URLSearchParams(location.search);const c=q.get('fbclid');if(c){sessionStorage.setItem('elixer_fbclid',c);sessionStorage.setItem('elixer_fbclid_ts',String(Date.now()))}
+const src=[q.get('utm_source'),q.get('utm_content')].filter(Boolean).join(' / ')||(c?'facebook (anuncio)':'');if(src)sessionStorage.setItem('elixer_src',src);}catch(e){}
 
 async function submitOrder(){
   if(submitting)return;
@@ -406,9 +444,14 @@ async function submitOrder(){
   const err=document.getElementById('form-err');
 
   if(!name||!phone||!city||!depto||!address){
-    err.style.display='block';return;
+    err.textContent='Por favor completa todos los campos obligatorios.';err.style.display='block';return;
   }
+  const isAddi=payMethod==='addi';
+  const cc=(document.getElementById('f-cc')?.value||'').replace(/\D/g,'');
+  if(isAddi&&(cc.length<6||cc.length>10)){err.textContent='Escribe tu número de cédula (solo números).';err.style.display='block';return;}
+  if(isAddi&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email||'')){err.textContent='Para pagar con Addi escribe un correo válido.';err.style.display='block';return;}
   err.style.display='none';
+  const orderId=(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)}));
 
   const pack=packs.find(p=>p.id===selectedPack);
   let total=pack.price;
@@ -425,6 +468,9 @@ async function submitOrder(){
   submitting=true;
 
   const {error}=await sb.from('orders').insert([{
+    id:orderId,
+    payment_method:isAddi?'addi':'contraentrega',
+    customer_id_number:isAddi?cc:null,
     customer_name:name,
     customer_phone:phone,
     customer_email:email||null,
@@ -433,19 +479,36 @@ async function submitOrder(){
     products:products,
     total_cop:total,
     status:'pendiente',
-    notes:note||null,
+    notes:'['+srcTag()+']'+(note?' '+note:''),
     source:'promo_shampoo_cremoso'
   }]);
 
   submitting=false;
   if(error){
-    btn.disabled=false;btn.textContent='Confirmar pedido';
-    err.textContent='Error: '+(error.message||'Intenta de nuevo.');
+    btn.disabled=false;btn.textContent=isAddi?'Continuar con Addi →':'Confirmar pedido';
+    err.textContent='No pudimos enviar tu pedido. Intenta de nuevo o escríbenos por WhatsApp.';
     err.style.display='block';
     console.error('Supabase error:',error);
     return;
   }
 
+  if(isAddi){
+    btn.disabled=true;btn.textContent='Conectando con Addi...';
+    try{sessionStorage.setItem('elixer_addi',JSON.stringify({id:orderId,total:total,ph:phone.replace(/\D/g,''),fn:name}))}catch(e){}
+    try{
+      const r=await fetch(ADDI_FN+'?action=create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:orderId})});
+      const j=await r.json();
+      if(j.url){window.location.href=j.url;return;}
+      throw new Error(j.error||'sin url');
+    }catch(e){
+      console.error('Addi',e);
+      await fetch(ADDI_FN+'?action=cod',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:orderId})}).catch(()=>{});
+      sendCapi(orderId);
+      err.innerHTML='No pudimos conectar con Addi en este momento. <b>Tu pedido quedó guardado con pago contraentrega</b>; si prefieres cuotas, escríbenos por WhatsApp.';err.style.display='block';
+      btn.disabled=false;btn.textContent='Ver confirmación';btn.classList.remove('addi');btn.onclick=()=>{location.href='/gracias.html'};
+      return;
+    }
+  }
   // Coincidencias avanzadas — hashear teléfono y enviarlo a Meta
   async function sha256(str){
     const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));
@@ -458,9 +521,11 @@ async function submitOrder(){
     const hashedPhone=await sha256(cleanPhone);
     const hashedName=await sha256(name.toLowerCase().trim());
     if(typeof fbq!=='undefined'){
-      fbq('track','Purchase',{currency:'COP',value:total},{eventID:'ord-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)});
+      fbq('init','1284056950349379',{ph:hashedPhone,fn:hashedName});
+      fbq('track','Purchase',{currency:'COP',value:total},{eventID:'ord-'+orderId});
     }
   }catch(e){console.error('fbq advanced match error:',e);}
+  await Promise.race([sendCapi(orderId),new Promise(r=>setTimeout(r,1500))]);
   window.location.href='/gracias.html';
 }
 
@@ -601,5 +666,6 @@ function trackCheckout(){
 PEDIR<br>AHORA
 </button>
 
+<script src="https://s3.amazonaws.com/widgets.addi.com/bundle.min.js" defer></script>
 </body>
 </html>
