@@ -746,17 +746,21 @@ function openDrawer(id){
   const prodLines=(Array.isArray(o.products)?o.products:[]).map(p=>(p.qty?p.qty+'× ':'')+p.name+' — $'+(p.price||0).toLocaleString('es-CO')).join('\n');
   // Solo lo que escribió la clienta: se quita la etiqueta interna de origen [Tienda · fb / anuncio]
   const cliNote=String(o.customer_note||o.notes||'').replace(/\[[^\]]*\]/g,'').trim();
+  const paidAddi=o.payment_method==='addi'&&o.addi_status==='APPROVED';
+  const totalTxt='$'+(o.total_cop||0).toLocaleString('es-CO');
+  const firstName=String(o.customer_name||'').trim().split(/\s+/)[0]||'';
   const msg=encodeURIComponent(
-'Hola '+o.customer_name+', te escribimos del equipo de *Elixer Colombia*.\n\n'+
-'Queremos confirmar contigo los datos de tu pedido:\n\n'+
-'*Nombre:* '+o.customer_name+'\n'+'*Tel\u00e9fono:* '+o.customer_phone+'\n'+(o.customer_email?'*Email:* '+o.customer_email+'\n':'')+'*Direcci\u00f3n:* '+(o.customer_address||'-')+'\n'+
-'*Ciudad:* '+(o.customer_city||'-')+'\n\n'+
-'*Pedido:*\n'+prodLines+'\n\n'+
-'*Total: $'+(o.total_cop||0).toLocaleString('es-CO')+' COP*\n\n'+
-(cliNote?'*Indicaciones de entrega:* '+cliNote+'\n\n':'')+
-'Por favor conf\u00edrmanos que los datos est\u00e1n correctos para proceder con el env\u00edo.'
+'Hola '+firstName+' \ud83d\udc4b Somos *Elixer Colombia*. Confirma tu pedido:\n\n'+
+'\ud83d\udce6 '+prodLines.replace(/\n/g,'\n\ud83d\udce6 ')+'\n'+
+(paidAddi?'\u2705 *Ya pagado con Addi* (no pagas nada al recibir)\n':'\ud83d\udcb5 *Pagas al recibir: '+totalTxt+'*\n')+
+'\ud83d\udccd '+(o.customer_address||'-')+', '+(o.customer_city||'-')+'\n'+
+(cliNote?'\ud83d\udcdd '+cliNote+'\n':'')+'\n'+
+(paidAddi?'':'\u26a0\ufe0f Tu pedido sale desde Medell\u00edn solo para ti y el env\u00edo lo pagamos nosotros. Si no lo recibes, perdemos ese costo. Conf\u00edrmalo solo si vas a estar pendiente y con el pago listo \ud83d\ude4f\n\n')+
+'Si todo est\u00e1 bien, responde *S\u00cd, LO RECIBO* y lo despachamos.'
   );
-  document.getElementById('d-whatsapp').href='https://wa.me/57'+o.customer_phone.replace(/\D/g,'')+'?text='+msg;
+  let waNum=String(o.customer_phone||'').replace(/\D/g,'');
+  if(waNum.length===12&&waNum.startsWith('57'))waNum=waNum.slice(2);
+  document.getElementById('d-whatsapp').href='https://wa.me/57'+waNum+'?text='+msg;
   document.getElementById('overlay').classList.add('open');
   document.getElementById('drawer').classList.add('open');
 }
