@@ -78,7 +78,7 @@ function notApproved(st){
   document.getElementById('cod').onclick=async e=>{
     e.target.disabled=true;e.target.textContent='Confirmando...';
     const r=await fetch(FN+'?action=cod',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({order_id:id})}).then(r=>r.json()).catch(()=>({}));
-    if(r.ok||r.reason==='approved'){await firePurchase(info.total||0);await Promise.race([sendCapi(),new Promise(z=>setTimeout(z,1500))]);clearCart();location.href='/gracias.html';}
+    if(r.ok||r.reason==='approved'){await firePurchase(r.total||info.total||0);await Promise.race([sendCapi(),new Promise(z=>setTimeout(z,1500))]);clearCart();location.href='/gracias.html';}
     else{e.target.disabled=false;e.target.textContent='Pedir con pago contraentrega';alert('No pudimos confirmar. Escríbenos por WhatsApp y lo hacemos por ti.');}
   };
   document.getElementById('retry').onclick=async e=>{

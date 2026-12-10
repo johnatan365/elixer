@@ -164,7 +164,7 @@ footer a{color:#fff}
       <button class="btn" onclick="goOrder()">Pedir ahora · pagas al recibir</button>
       <div class="mini-trust">
         <div><b>Envío gratis</b>A todo Colombia</div>
-        <div><b>Pagas al recibir</b>O a cuotas con Addi</div>
+        <div><b>Pagas al recibir</b>O paga ahora con Addi y ahorra $10.000</div>
         <div><b>INVIMA</b>NSOC27144-23CO</div>
       </div>
     </div>
@@ -217,7 +217,7 @@ footer a{color:#fff}
   <div class="wrap">
     <div class="order">
       <h2>Haz tu pedido</h2>
-      <p style="color:var(--muted);font-size:13px">No pagas nada ahora: te lo llevamos y pagas al recibir, o a cuotas con Addi.</p>
+      <p style="color:var(--muted);font-size:13px">Te lo llevamos y pagas al recibir. O paga ahora con Addi (también a cuotas) y ahorra $10.000.</p>
       <div class="sum" id="sum"></div>
       <label class="up" for="up-gorro"><img src="/addon_gorro_termico.webp" alt="Gorro Térmico" loading="lazy"/><div><b>Agrega Gorro Térmico</b><small>El calor ayuda a que la proteína penetre mejor</small></div><span style="font-weight:700;font-size:13px">+$29.500</span><input type="checkbox" id="up-gorro" onchange="paint()"/></label>
       <label class="lbl" for="f-name">Nombre completo *</label><input id="f-name" class="inp" autocomplete="name" placeholder="Tu nombre y apellido"/>
@@ -231,7 +231,7 @@ footer a{color:#fff}
       <label class="lbl">¿Cómo quieres pagar?</label>
       <div class="pay" id="pay">
         <label class="on"><input type="radio" name="pay" value="contraentrega" checked onchange="setPay(this.value)"/><div><b>Pago contraentrega</b><span class="rec">Más elegido</span><small>Pagas en efectivo cuando el producto llega a tu casa.</small></div></label>
-        <label><input type="radio" name="pay" value="addi" onchange="setPay(this.value)"/><div><b><span class="addi-tag">ADDI</span>Paga a cuotas con Addi</b><small>Divide tu compra en cuotas. Solo necesitas tu cédula y tu celular; la aprobación toma minutos.</small></div></label>
+        <label><input type="radio" name="pay" value="addi" onchange="setPay(this.value)"/><div><b><span class="addi-tag">ADDI</span>Paga ahora con Addi</b><span class="rec">Ahorra $10.000</span><small>Te descontamos $10.000 por pagar ahora. Puedes pagar en cuotas; solo necesitas tu cédula y tu celular, y la aprobación toma minutos.</small></div></label>
       </div>
       <div id="addi-fields">
         <div class="two">
@@ -251,7 +251,7 @@ footer a{color:#fff}
   <div class="wrap">
     <h2>Preguntas frecuentes</h2>
     <div class="faq" style="margin-top:14px">
-      <details><summary>¿Cómo pago?</summary><p>Pagas en efectivo cuando el producto llega a tu casa, o a cuotas con Addi si lo prefieres. No te pedimos ningún pago por adelantado.</p></details>
+      <details><summary>¿Cómo pago?</summary><p>Pagas en efectivo cuando el producto llega a tu casa. Si prefieres pagar ahora con Addi (de contado o a cuotas), te descontamos $10.000.</p></details>
       <details><summary>¿Cuánto tarda el envío?</summary><p>El envío es gratis a todo Colombia. En ciudades principales suele llegar en 1 a 2 días hábiles; en otros municipios puede tardar un poco más. Te enviamos la guía por WhatsApp.</p></details>
       <details><summary>¿Tiene formol?</summary><p>No. La Proteína Capilar Elixer no tiene formol ni parabenos y tiene registro INVIMA NSOC27144-23CO.</p></details>
       <details><summary>¿Lo puedo usar si tengo tinte o decoloración?</summary><p>Sí. Si el tinte o la decoloración es reciente, te recomendamos esperar unos 15 días antes de aplicarla para cuidar el color.</p></details>
@@ -281,7 +281,9 @@ const OPTS=[
 const GORRO={name:'Gorro Térmico',price:29500};
 let sel='kit_ritual',payMethod='contraentrega',submitting=false;
 const cur=()=>OPTS.find(o=>o.id===sel);
-const total=()=>cur().price+($('up-gorro').checked?GORRO.price:0);
+const PREPAY_OFF=10000;
+const sub=()=>cur().price+($('up-gorro').checked?GORRO.price:0);
+const total=()=>sub()-(payMethod==='addi'?PREPAY_OFF:0);
 
 function renderOpts(){
   $('opts').innerHTML=OPTS.map(o=>`<label class="opt${o.id===sel?' on':''}">${o.tag?`<span class="tg${o.dk?' dk':''}">${o.tag}</span>`:''}
@@ -293,7 +295,7 @@ function renderOpts(){
 function pick(id){sel=id;renderOpts();$('main-img').src='/tienda/img/'+cur().img;paint();}
 function paint(){
   const o=cur(),t=total(),g=$('up-gorro').checked;
-  $('sum').innerHTML=`<div class="r"><span>${o.name}</span><span>${fmt(o.price)}</span></div>${g?`<div class="r"><span>Gorro Térmico</span><span>${fmt(GORRO.price)}</span></div>`:''}<div class="r"><span>Envío</span><span style="color:var(--green);font-weight:600">Gratis</span></div><div class="r t"><span>Total</span><span>${fmt(t)}</span></div>`;
+  $('sum').innerHTML=`<div class="r"><span>${o.name}</span><span>${fmt(o.price)}</span></div>${g?`<div class="r"><span>Gorro Térmico</span><span>${fmt(GORRO.price)}</span></div>`:''}${payMethod==='addi'?`<div class="r"><span>Descuento por pagar ahora</span><span style="color:var(--green);font-weight:600">-${fmt(PREPAY_OFF)}</span></div>`:''}<div class="r"><span>Envío</span><span style="color:var(--green);font-weight:600">Gratis</span></div><div class="r t"><span>Total</span><span>${fmt(t)}</span></div>`;
   $('addi-w').innerHTML=`<addi-widget price="${o.price}" ally-slug="${ADDI_SLUG}"></addi-widget>`;
   $('st-price').textContent=fmt(o.price);
   const a=payMethod==='addi',b=$('btn-submit');
@@ -341,7 +343,8 @@ async function submitOrder(){
   if(isAddi&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return fail('Escribe un correo válido.');
   err.style.display='none';
   const o=cur(),tot=total();
-  const products=[{name:o.name,qty:1,price:o.price}];
+  const off=isAddi?PREPAY_OFF:0;
+  const products=[off?{name:o.name+' (-$10.000 pago anticipado)',qty:1,price:o.price-off,disc:off}:{name:o.name,qty:1,price:o.price}];
   if($('up-gorro').checked)products.push({name:GORRO.name,qty:1,price:GORRO.price});
   const orderId=crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
   const btn=$('btn-submit');btn.disabled=true;btn.textContent='Enviando...';submitting=true;
