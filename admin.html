@@ -761,6 +761,13 @@ function openDrawer(id){
   let waNum=String(o.customer_phone||'').replace(/\D/g,'');
   if(waNum.length===12&&waNum.startsWith('57'))waNum=waNum.slice(2);
   document.getElementById('d-whatsapp').href='https://wa.me/57'+waNum+'?text='+msg;
+  // Medición: registra que se envió el mensaje de confirmación "SÍ, LO RECIBO" (v2)
+  document.getElementById('d-whatsapp').onclick=()=>{
+    if(o.confirm_msg_sent_at) return;
+    const now=new Date().toISOString();
+    o.confirm_msg='v2'; o.confirm_msg_sent_at=now;
+    sb.from('orders').update({confirm_msg:'v2',confirm_msg_sent_at:now}).eq('id',o.id).then(()=>{});
+  };
   document.getElementById('overlay').classList.add('open');
   document.getElementById('drawer').classList.add('open');
 }
