@@ -384,7 +384,7 @@ const PRODUCTS=[
   {id:'amino500',name:'Proteína Capilar 500 g',img:'p-amino500.webp',price:79000,tag:'Más vendido',
    desc:'Aminoácidos que dejan el cabello suave, brillante y muy natural, sin formol. Rinde 2 a 3 aplicaciones.',
    bullets:['Suave, brillante y muy natural','Reduce el frizz, sin formol ni químicos fuertes','Rinde 2 a 3 aplicaciones','Dura hasta 3 meses · retoque cuando quieras','INVIMA NSOC27144-23CO']},
-  {id:'amino200',name:'Proteína Capilar 200 g',img:'p-amino200.webp',price:51500,
+  {id:'amino200',hidden:1,name:'Proteína Capilar 200 g',img:'p-amino200.webp',price:51500, // ya no se vende suelta: solo en Paga 2 lleva 3 y Kit Ritual 200 g
    desc:'La misma fórmula en presentación para empezar. Rinde 1 a 2 aplicaciones.',
    bullets:['Misma fórmula que la de 500 g','Ideal para probar por primera vez','Rinde 1 a 2 aplicaciones','Sin formol ni parabenos']},
   {id:'bomba',name:'Bomba de Frutas 500 g',img:'p-bomba.webp',price:79000,
@@ -404,6 +404,9 @@ const COMBOS=[
   {id:'amino_2x3',name:'Proteína Capilar: paga 2, lleva 3',img:'k-3proteinas.webp',price:158000,was:237000,tag:'Paga 2 lleva 3',gold:1,
    desc:'3 Proteínas Capilares 500 g al precio de 2.',
    bullets:['3 Proteínas Capilares 500 g','Pagas solo 2','Tratamiento para casi un año, o para compartir']},
+  {id:'amino200_2x3',name:'Proteína Capilar 200 g: paga 2, lleva 3',img:'k-3proteinas200.webp',price:103000,was:154500,tag:'Paga 2 lleva 3',
+   desc:'3 Proteínas Capilares 200 g al precio de 2.',
+   bullets:['3 Proteínas Capilares 200 g','Pagas solo 2','Ideal para empezar o para compartir']},
   {id:'super_promo',name:'Super Promo: 2 Proteínas + Shampoo gratis',img:'k-superpromo.webp',price:139000,was:209500,tag:'Shampoo gratis',
    desc:'2 Proteínas Capilares 500 g + Shampoo 500 g de regalo.',
    bullets:['2 Proteínas Capilares 500 g','Shampoo Bomba de Frutas 500 g de regalo','Ideal para compartir o para tener tratamiento por más tiempo']},
@@ -448,7 +451,7 @@ function card(p){
     </div>
   </article>`;
 }
-$('g-prod').innerHTML=PRODUCTS.map(card).join('');
+$('g-prod').innerHTML=PRODUCTS.filter(p=>!p.hidden).map(card).join('');
 $('g-combo').innerHTML=COMBOS.map(card).join('');
 
 /* testimonios reales (capturas de WhatsApp sin datos personales) */
@@ -494,6 +497,7 @@ function badge(){const n=count();$('badge').textContent=n;$('badge').style.displ
 /* ===== COMBOS AUTOMÁTICOS: si los productos sueltos arman un combo igual o más barato, se convierten solos ===== */
 const PACKS=[ // en orden de prioridad; 'units' = lo que la clienta pidió (el Shampoo de regalo no cuenta)
   {id:'amino_2x3',units:{amino500:3},msg:'Proteína paga 2 lleva 3: ahorras $79.000'},
+  {id:'amino200_2x3',units:{amino200:3},msg:'Proteína 200 g paga 2 lleva 3: ahorras $51.500'},
   {id:'kit_magico',units:{amino500:1,bomba:1,shampoo:1},msg:'Kit Mágico: ahorras $52.500'},
   {id:'super_promo',units:{amino500:2},msg:'Super Promo: ahorras $19.000 y te regalamos el Shampoo 🎁'},
   {id:'dos_bombas_shampoo',units:{bomba:2},msg:'2 Bombas: ahorras $19.000 y te regalamos el Shampoo 🎁'},
