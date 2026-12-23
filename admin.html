@@ -115,6 +115,8 @@
     .drawer-overlay.open{display:block;}
     .drawer{position:fixed;right:0;top:0;bottom:0;width:500px;max-width:95vw;background:#fff;z-index:201;overflow-y:auto;transform:translateX(100%);transition:transform 0.3s ease;box-shadow:-8px 0 32px rgba(0,0,0,0.12);}
     .drawer.open{transform:translateX(0);}
+    .drawer-grab{display:none;}
+    @media(max-width:768px){.drawer{width:100vw;max-width:100vw;touch-action:pan-y;}.drawer-grab{display:block;text-align:center;font-size:10.5px;font-weight:600;color:#9CA3AF;padding:8px 0 0;letter-spacing:.3px;}.drawer-grab::before{content:'';display:block;width:40px;height:4px;border-radius:4px;background:#E5E7EB;margin:0 auto 5px;}}
     .drawer-header{padding:24px 28px;border-bottom:1px solid #E5E7EB;display:flex;justify-content:space-between;align-items:flex-start;background:#fff;position:sticky;top:0;z-index:10;}
     .drawer-title{font-family:'Cormorant Garamond',serif;font-size:26px;color:#111;}
     .drawer-date{font-size:12px;color:#6B7280;margin-top:4px;}
@@ -461,6 +463,7 @@
 <!-- DRAWER -->
 <div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
 <div class="drawer" id="drawer">
+  <div class="drawer-grab">Desliza a un lado para cerrar</div>
   <div class="drawer-header">
     <div>
       <div class="drawer-title" id="d-name"></div>
@@ -947,13 +950,63 @@ function openDrawer(id){
   };
   document.getElementById('overlay').classList.add('open');
   document.getElementById('drawer').classList.add('open');
+  if(!(history.state&&history.state.elixerDrawer)) history.pushState({elixerDrawer:true},'');
 }
 
-function closeDrawer(){
-  document.getElementById('overlay').classList.remove('open');
-  document.getElementById('drawer').classList.remove('open');
+function _closeDrawerNow(){
+  // Si había un cambio sin guardar (autoguardado pendiente), guardarlo antes de cerrar
+  if(_autoSaveTimer&&currentOrder){
+    clearTimeout(_autoSaveTimer); _autoSaveTimer=null;
+    const o=currentOrder, status=document.getElementById('d-status').value, notes=document.getElementById('d-notes').value||null;
+    sb.from('orders').update({status,notes}).eq('id',o.id).then(({error})=>{ if(error){console.error('Autoguardado error:',error.message);return;} o.status=status; o.notes=notes; updateStats(); renderTable(); });
+  }
+  const d=document.getElementById('drawer'), ov=document.getElementById('overlay');
+  ov.classList.remove('open'); ov.style.opacity='';
+  d.classList.remove('open');
   currentOrder=null;
 }
+function closeDrawer(){
+  // Si abrimos el detalle con historial (para el gesto "atrás" del celular), volvemos atrás
+  if(history.state&&history.state.elixerDrawer){ history.back(); return; }
+  _closeDrawerNow();
+}
+if(history.state&&history.state.elixerDrawer) history.replaceState(null,'');
+window.addEventListener('popstate',()=>{
+  if(document.getElementById('drawer').classList.contains('open')) _closeDrawerNow();
+});
+
+// ── Deslizar para cerrar el detalle (celular) ──
+(function initDrawerSwipe(){
+  const d=document.getElementById('drawer'), ov=document.getElementById('overlay');
+  let x0=0,y0=0,t0=0,dx=0,mode=null;
+  d.addEventListener('touchstart',e=>{
+    if(!d.classList.contains('open')||e.touches.length!==1) return;
+    if(e.target.closest('input,textarea,select,[contenteditable]')){mode='skip';return;}
+    x0=e.touches[0].clientX; y0=e.touches[0].clientY; t0=Date.now(); dx=0; mode=null;
+  },{passive:true});
+  d.addEventListener('touchmove',e=>{
+    if(mode==='skip'||mode==='v') return;
+    const mx=e.touches[0].clientX-x0, my=e.touches[0].clientY-y0;
+    if(!mode){ if(Math.abs(mx)<10&&Math.abs(my)<10) return; mode=Math.abs(mx)>Math.abs(my)*1.2?'h':'v'; if(mode==='v') return; }
+    dx=mx;
+    d.style.transition='none';
+    d.style.transform='translateX('+dx+'px)';
+    ov.style.opacity=String(Math.max(0.15,1-Math.abs(dx)/d.offsetWidth));
+  },{passive:true});
+  d.addEventListener('touchend',()=>{
+    if(mode!=='h'){mode=null;return;}
+    mode=null;
+    const fast=Math.abs(dx)/Math.max(1,Date.now()-t0)>0.5;
+    d.style.transition='transform 0.25s ease';
+    if(Math.abs(dx)>90||(fast&&Math.abs(dx)>30)){
+      d.style.transform='translateX('+(dx>0?'100%':'-110%')+')';
+      setTimeout(()=>{ d.style.transition='none'; d.style.transform=''; closeDrawer(); setTimeout(()=>{d.style.transition='';},50); },240);
+    } else {
+      d.style.transform=''; ov.style.opacity='';
+      setTimeout(()=>{d.style.transition='';},260);
+    }
+  });
+})();
 
 let _autoSaveTimer = null;
 function scheduleAutoSave(){
