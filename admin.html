@@ -52,6 +52,13 @@
     .refresh-btn{background:#fff;border:2px solid #E5E7EB;color:#374151;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Montserrat',sans-serif;border-radius:8px;transition:all 0.2s;}
     .refresh-btn:hover{border-color:var(--gold);color:var(--gold-dark);}
     .orders-count{font-size:13px;color:#6B7280;margin-left:auto;font-weight:500;}
+    .date-filter{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #E5E7EB;border-radius:8px;padding:4px 8px;}
+    .date-filter.on{border-color:var(--gold);}
+    .date-filter label{font-size:11px;font-weight:600;color:#6B7280;text-transform:uppercase;letter-spacing:.5px;}
+    .date-filter input[type=date]{border:none;outline:none;font-family:'Montserrat',sans-serif;font-size:13px;color:#111;background:transparent;padding:4px 2px;}
+    .date-presets{display:flex;gap:4px;}
+    .date-presets button{background:#F9FAFB;border:1px solid #E5E7EB;border-radius:6px;font-size:11px;font-weight:600;color:#374151;padding:5px 8px;cursor:pointer;font-family:'Montserrat',sans-serif;}
+    .date-presets button:hover{border-color:var(--gold);color:var(--gold-dark);}
 
     /* TABLE */
     .table-wrap{background:#fff;border-radius:12px;box-shadow:0 1px 8px rgba(0,0,0,0.06);overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch;display:block;width:100%;position:relative;}
@@ -291,6 +298,16 @@
     <div class="toolbar">
       <input type="text" class="search-input" id="search-input" placeholder="Buscar por nombre, teléfono o ciudad..." oninput="renderTable()"/>
       <button class="refresh-btn" onclick="loadOrders()">↺ Actualizar</button>
+      <div class="date-filter" id="date-filter">
+        <label for="date-from">Desde</label><input type="date" id="date-from" onchange="onDateChange()"/>
+        <label for="date-to">Hasta</label><input type="date" id="date-to" onchange="onDateChange()"/>
+        <div class="date-presets">
+          <button type="button" onclick="setDatePreset('hoy')">Hoy</button>
+          <button type="button" onclick="setDatePreset('7')">7 días</button>
+          <button type="button" onclick="setDatePreset('mes')">Este mes</button>
+          <button type="button" onclick="setDatePreset('todo')">Todo</button>
+        </div>
+      </div>
       <button class="new-order-btn" onclick="openNewOrderModal()">＋ Nuevo pedido</button>
       <span class="orders-count" id="orders-count"></span>
       <div style="position:relative;">
@@ -619,9 +636,42 @@ function subscribeRealtime(){
     .subscribe();
 }
 
+// ── Filtro por rango de fechas (hora de Colombia) ──
+function bogotaDay(iso){
+  return new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
+}
+function inDateRange(o){
+  const f=document.getElementById('date-from').value, t=document.getElementById('date-to').value;
+  if(!f&&!t) return true;
+  if(!o.created_at) return false;
+  const d=bogotaDay(o.created_at);
+  return (!f||d>=f)&&(!t||d<=t);
+}
+function ordersInRange(){ return allOrders.filter(inDateRange); }
+function onDateChange(){
+  const f=document.getElementById('date-from').value, t=document.getElementById('date-to').value;
+  document.getElementById('date-filter').classList.toggle('on',!!(f||t));
+  try{localStorage.setItem('elixer_date_range',JSON.stringify({f,t}));}catch(e){}
+  updateStats(); renderTable();
+}
+function setDatePreset(p){
+  const today=bogotaDay(new Date().toISOString());
+  let f='',t='';
+  if(p==='hoy'){f=today;t=today;}
+  else if(p==='7'){const d=new Date(); d.setDate(d.getDate()-6); f=bogotaDay(d.toISOString()); t=today;}
+  else if(p==='mes'){f=today.slice(0,8)+'01'; t=today;}
+  document.getElementById('date-from').value=f;
+  document.getElementById('date-to').value=t;
+  onDateChange();
+}
+(function restoreDateRange(){
+  try{const r=JSON.parse(localStorage.getItem('elixer_date_range')||'null'); if(r){document.getElementById('date-from').value=r.f||''; document.getElementById('date-to').value=r.t||''; document.getElementById('date-filter').classList.toggle('on',!!(r.f||r.t));}}catch(e){}
+})();
+
 function updateStats(){
-  const counts={all:allOrders.length,pendiente:0,confirmado:0,enviado:0,entregado:0,novedad:0,anulado:0,cancelado:0,subido:0,devolucion:0};
-  allOrders.forEach(o=>{if(counts[o.status]!==undefined)counts[o.status]++;});
+  const rangeOrders=ordersInRange();
+  const counts={all:rangeOrders.length,pendiente:0,confirmado:0,enviado:0,entregado:0,novedad:0,anulado:0,cancelado:0,subido:0,devolucion:0};
+  rangeOrders.forEach(o=>{if(counts[o.status]!==undefined)counts[o.status]++;});
   document.getElementById('cnt-all').textContent=counts.all;
   document.getElementById('cnt-anulado').textContent=counts.anulado;
   document.getElementById('cnt-cancelado').textContent=counts.cancelado;
@@ -646,7 +696,7 @@ function renderTable(){
   let filtered=allOrders.filter(o=>{
     const matchStatus=currentFilter==='all'||o.status===currentFilter;
     const matchSearch=!search||o.customer_name?.toLowerCase().includes(search)||o.customer_phone?.includes(search)||o.customer_city?.toLowerCase().includes(search);
-    return matchStatus&&matchSearch;
+    return matchStatus&&matchSearch&&inDateRange(o);
   });
   document.getElementById('orders-count').textContent=filtered.length+' pedido'+(filtered.length!==1?'s':'');
   if(!filtered.length){
