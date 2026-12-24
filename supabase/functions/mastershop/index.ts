@@ -201,6 +201,18 @@ async function setStatus(id: string, idStatus: 2 | 9) {
   const { data: o } = await sb.from("orders").select("id,ms_order_id,notes").eq("id", id).single();
   if (!o?.ms_order_id) return { ok: false, error: "Este pedido todavía no está en Mastershop" };
   const r = await ms(`/api/orders/${o.ms_order_id}`, "PUT", { idStatus });
+  if (!r.ok && r.status === 409 && idStatus === 2) {
+    // Ya no es editable: casi siempre es porque ya quedó confirmado (doble clic) y Mastershop generó la guía.
+    const g = await ms(`/api/orders?idOrder=${o.ms_order_id}`, "GET");
+    const st = Number(g.data?.idStatus || 0);
+    if (st >= 2 && st !== 9) {
+      const guide = g.data?.orderLogistics?.carrierTracking?.guide || null;
+      const upd2: Record<string, unknown> = { ms_synced_at: new Date().toISOString(), ms_status: STATUS_NAME[st] || g.data?.statusName, status: st >= 3 ? "enviado" : "subido" };
+      if (guide) { upd2.tracking_code = String(guide); upd2.tracking_url = g.data?.orderLogistics?.carrierTracking?.orderTracking || null; }
+      await sb.from("orders").update(upd2).eq("id", id);
+      return { ok: true, already: true };
+    }
+  }
   if (!r.ok) return { ok: false, error: "Mastershop " + r.status + ": " + JSON.stringify(r.data).slice(0, 1500) };
   const upd: Record<string, unknown> = { ms_synced_at: new Date().toISOString(), ms_status: idStatus === 2 ? "Pendiente" : "Cancelada" };
   upd.status = idStatus === 9 ? "anulado" : "subido";
