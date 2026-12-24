@@ -164,10 +164,11 @@ async function pushOrder(id: string, testOrder?: any) {
   const last = titleCase(nameParts.slice(1).join(" ") || "Cliente");
   const tel = phone10(o.customer_phone);
   const ref = String(o.notes || "").replace(/\[[^\]]*\]/g, " ").split("\n")[0].replace(/\s+/g, " ").trim().slice(0, 120);
+  const clean = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}\s#\-.,]/gu, " ").replace(/\s+/g, " ").trim();
   const paidAddi = o.payment_method === "addi" && o.addi_status === "APPROVED";
   const addr = {
     zip: "000000", country: "CO", city, state, district: "No indicado", company: "Elixer",
-    address1: String(o.customer_address || "").trim(), address2: ref,
+    address1: clean(String(o.customer_address || "")), address2: clean(ref),
     full_name: `${first} ${last}`, first_name: first, last_name: last, phone: "+57" + tel,
   };
   const body = {
