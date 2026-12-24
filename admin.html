@@ -159,6 +159,19 @@
     .wa-sub{display:none;font-size:11px;font-weight:600;color:#9CA3AF;letter-spacing:0;margin-top:2px;}
     .wa-sent-row{display:none;justify-content:space-between;align-items:center;margin:-6px 0 14px;font-size:11.5px;color:#6B7280;}
     .wa-sent-row button{background:none;border:none;color:#9CA3AF;font-size:11.5px;font-weight:600;text-decoration:underline;cursor:pointer;font-family:'Montserrat',sans-serif;padding:0;}
+    .ms-box{border:1.5px solid #E5E7EB;border-radius:10px;padding:12px 14px;margin:0 0 14px;background:#FAFAFA;}
+    .ms-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
+    .ms-title{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#6B7280;}
+    .ms-state{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#EEF2FF;color:#4338CA;}
+    .ms-line{font-size:12.5px;color:#374151;margin:3px 0;word-break:break-word;}
+    .ms-line a{color:#2563EB;font-weight:600;}
+    .ms-err{font-size:12px;color:#B91C1C;background:#FEF2F2;border-radius:6px;padding:6px 8px;margin:6px 0;}
+    .ms-btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+    .ms-btn{flex:1;min-width:120px;padding:10px;border-radius:8px;border:none;font-weight:700;font-size:13px;cursor:pointer;font-family:'Montserrat',sans-serif;}
+    .ms-btn.ok{background:#16A34A;color:#fff;} .ms-btn.no{background:#fff;color:#B91C1C;border:1.5px solid #FECACA;} .ms-btn.re{background:#111827;color:#fff;}
+    .ms-btn:disabled{opacity:.5;cursor:wait;}
+    .guia-chip{display:inline-flex;margin-left:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;background:#EFF6FF;color:#1D4ED8;white-space:nowrap;vertical-align:middle;}
+    #orders-table .guia-chip{display:flex;width:max-content;margin:4px 0 0;}
     .wa-chip{display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.3px;white-space:nowrap;vertical-align:middle;}
     #orders-table .wa-chip{display:flex;width:max-content;margin:4px 0 0;}
     #d-whatsapp.wa-sent{border-color:#111827 !important;}
@@ -489,6 +502,7 @@
       <span style="display:flex;flex-direction:column;align-items:center;line-height:1.2;"><span id="d-wa-label">Enviar confirmación por WhatsApp</span><span class="wa-sub" id="d-wa-sub"></span></span>
     </a>
     <div class="wa-sent-row" id="d-wa-sent-row"><span>Puedes volver a tocarlo para reenviar.</span><button type="button" onclick="unmarkConfirmSent()">Marcar como no enviado</button></div>
+    <div class="ms-box" id="d-ms-box"></div>
 
     <!-- ── VIEW MODE (datos + productos) ── -->
     <div id="drawer-view-mode">
@@ -670,10 +684,9 @@ function copyField(id, btn){
 </script>
 <script>
 const {createClient} = supabase;
-const sb = createClient(
-  'https://jtjnzdbgelezdcdpipmv.supabase.co',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp0am56ZGJnZWxlemRjZHBpcG12Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY4MjAyODAsImV4cCI6MjA5MjM5NjI4MH0.nOqPWAjnX9nCYveL4zOjFKugdcSL0zOeWsDdr8X9rME'
-);
+const SB_URL='https://jtjnzdbgelezdcdpipmv.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp0am56ZGJnZWxlemRjZHBpcG12Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY4MjAyODAsImV4cCI6MjA5MjM5NjI4MH0.nOqPWAjnX9nCYveL4zOjFKugdcSL0zOeWsDdr8X9rME';
+const sb = createClient(SB_URL, SB_KEY);
 
 let allOrders=[], currentFilter='all', currentOrder=null;
 
@@ -835,7 +848,7 @@ function renderTable(){
     return '<tr id="row-'+o.id+'" onclick="handleRowClick(event,\''+o.id+'\')">'+
       '<td onclick="event.stopPropagation()" style="width:36px;text-align:center;"><input type="checkbox" class="row-check" data-id="'+o.id+'" onchange="onRowCheck(this)"/></td>'+
       '<td style="color:#9CA3AF;font-size:12px;">#'+num+'</td>'+
-      '<td><span class="status-badge status-'+o.status+'">'+statusLabel(o.status)+'</span>'+payBadge(o)+waChip(o)+'</td>'+
+      '<td><span class="status-badge status-'+o.status+'">'+statusLabel(o.status)+'</span>'+payBadge(o)+waChip(o)+guiaChip(o)+'</td>'+
       '<td style="font-size:12px;color:#374151;font-weight:500;">'+fecha+'</td>'+
       '<td style="font-size:12px;color:#6B7280;">'+hora+'</td>'+
       '<td class="name">'+o.customer_name+'</td>'+
@@ -866,7 +879,7 @@ function renderCards(list){
     return '<div class="o-card" id="card-'+o.id+'" onclick="handleRowClick(event,\''+o.id+'\')">'+
       '<input type="checkbox" class="row-check" data-id="'+o.id+'" onclick="event.stopPropagation()" onchange="onRowCheck(this)"/>'+
       '<div class="o-body">'+
-        '<div class="o-top"><div><span class="status-badge status-'+o.status+'">'+statusLabel(o.status)+'</span>'+payBadge(o)+waChip(o)+'</div><div class="o-meta">#'+num+' · '+fecha+' · '+hora+'</div></div>'+
+        '<div class="o-top"><div><span class="status-badge status-'+o.status+'">'+statusLabel(o.status)+'</span>'+payBadge(o)+waChip(o)+guiaChip(o)+'</div><div class="o-meta">#'+num+' · '+fecha+' · '+hora+'</div></div>'+
         '<div class="o-name">'+esc(o.customer_name)+'</div>'+
         (tel?'<div class="o-line">📞 '+esc(o.customer_phone)+(wa?' · <a href="https://wa.me/'+wa+'" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>':'')+'</div>':'')+
         '<div class="o-line">📍 '+esc(o.customer_city)+(o.customer_address?' · '+esc(o.customer_address):'')+'</div>'+
@@ -961,6 +974,7 @@ function openDrawer(id){
     sb.from('orders').update({confirm_msg:'v2',confirm_msg_sent_at:now}).eq('id',o.id).then(()=>{});
   };
   paintWaButton(o);
+  paintMsBox(o);
   document.getElementById('overlay').classList.add('open');
   document.getElementById('drawer').classList.add('open');
   if(!(history.state&&history.state.elixerDrawer)) history.pushState({elixerDrawer:true},'');
@@ -980,6 +994,39 @@ function unmarkConfirmSent(){
   paintWaButton(o); renderTable();
   sb.from('orders').update({confirm_msg_sent_at:null}).eq('id',o.id).then(({error})=>{ if(error) console.error(error.message); });
 }
+async function msAction(action){
+  const o=currentOrder; if(!o) return;
+  if(action==='cancel'&&!confirm('¿Cancelar este pedido en Mastershop? Quedará anulado.')) return;
+  document.querySelectorAll('#d-ms-box .ms-btn').forEach(b=>b.disabled=true);
+  try{
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch(SB_URL+'/functions/v1/mastershop?action='+action+'&id='+o.id,{method:'POST',headers:{'Authorization':'Bearer '+(session?session.access_token:''),'apikey':SB_KEY,'Content-Type':'application/json'},body:'{}'});
+    const j=await r.json();
+    if(!j.ok) alert('No se pudo: '+(j.error||'error desconocido'));
+  }catch(e){ alert('No se pudo conectar con Mastershop: '+e.message); }
+  const {data}=await sb.from('orders').select('*').eq('id',o.id).single();
+  if(data){ Object.assign(o,data); const i=allOrders.findIndex(x=>x.id===o.id); if(i>=0) allOrders[i]=o; }
+  paintMsBox(o); updateStats(); renderTable();
+}
+function paintMsBox(o){
+  const box=document.getElementById('d-ms-box'); if(!box) return;
+  let h='<div class="ms-head"><span class="ms-title">Mastershop</span>';
+  if(o.ms_order_id) h+='<span class="ms-state">'+esc(o.ms_status||'En Mastershop')+'</span>';
+  else h+='<span class="ms-state" style="background:#F3F4F6;color:#6B7280;">Aún no está</span>';
+  h+='</div>';
+  if(o.ms_order_id) h+='<div class="ms-line">Pedido N° <b>'+o.ms_order_id+'</b></div>';
+  if(o.tracking_code) h+='<div class="ms-line">Guía: <a href="'+esc(o.tracking_url||('https://rastreo.notificacionespedidos.com/g/'+o.tracking_code))+'" target="_blank" rel="noopener">'+esc(o.tracking_code)+'</a> <button class="copy-btn" onclick="copyFieldText(\''+esc(o.tracking_code)+'\',this)" title="Copiar">📋</button></div>';
+  if(o.carrier_status) h+='<div class="ms-line">Transportadora: '+esc(o.carrier_status)+'</div>';
+  if(o.ms_error) h+='<div class="ms-err">⚠️ '+esc(o.ms_error.slice(0,300))+'</div>';
+  const btns=[];
+  if(o.ms_order_id&&(o.ms_status==='Por Confirmar'||!o.ms_status)) btns.push('<button class="ms-btn ok" onclick="msAction(\'confirm\')">✓ Confirmar pedido</button>');
+  if(o.ms_order_id&&['Por Confirmar','Pendiente'].includes(o.ms_status||'Por Confirmar')) btns.push('<button class="ms-btn no" onclick="msAction(\'cancel\')">Cancelar</button>');
+  if(!o.ms_order_id&&!['anulado','cancelado'].includes(o.status)) btns.push('<button class="ms-btn re" onclick="msAction(\'retry\')">Subir a Mastershop</button>');
+  if(btns.length) h+='<div class="ms-btns">'+btns.join('')+'</div>';
+  if(o.ms_order_id&&o.ms_status==='Por Confirmar') h+='<div class="ms-line" style="color:#6B7280;font-size:11.5px;margin-top:6px;">Cuando la clienta responda "SÍ, LO RECIBO", toca Confirmar: Mastershop genera la guía y se la avisa.</div>';
+  box.innerHTML=h;
+}
+function guiaChip(o){ return o.tracking_code?'<span class="guia-chip" title="Guía">🚚 '+esc(o.tracking_code)+'</span>':''; }
 function waChip(o){
   if(o.confirm_msg_sent_at) return '<span class="wa-chip sent" title="Confirmación enviada '+fmtSent(o.confirm_msg_sent_at)+'">✓ WhatsApp</span>';
   if(o.status==='pendiente') return '<span class="wa-chip todo" title="Falta enviar la confirmación">💬 Por enviar</span>';
