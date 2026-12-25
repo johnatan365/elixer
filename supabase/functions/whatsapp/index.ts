@@ -4,7 +4,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const APP_ID = "3035049153518327";
 const G = "https://graph.facebook.com/v21.0";
 const TEMPLATE = "confirmacion_pedido_v1";
+const REMINDER = "recordatorio_confirmacion_v1";
+const REMIND_AFTER_H = 3;
 const TEAM_WA = "304 144 3377";
+const THANKS = "¡Listo! Muchas gracias por confirmar 🙌 En un momento te estará llegando el número de guía de tu pedido 💛";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -86,7 +89,24 @@ async function sendPending(S: Record<string, string>) {
     if (phone57(o.customer_phone).length !== 12) continue;
     out.push({ id: o.id, r: await sendConfirm(S, o) });
   }
-  return { ok: true, sent: out };
+  // Recordatorio único a quien no ha respondido la confirmación en REMIND_AFTER_H horas
+  const cutoff = new Date(Date.now() - REMIND_AFTER_H * 3600e3).toISOString();
+  const { data: rem } = await sb.from("orders").select("*")
+    .eq("confirm_msg", "wa_auto").is("confirm_reply", null).is("confirm_reminder_at", null)
+    .eq("ms_status", "Por Confirmar").lte("confirm_msg_sent_at", cutoff).limit(20);
+  const rems: unknown[] = [];
+  for (const o of rem || []) {
+    const to = phone57(o.customer_phone);
+    const first = String(o.customer_name || "").trim().split(/\s+/)[0] || "";
+    const prods = (Array.isArray(o.products) ? o.products : []).map((p: any) => p.name).join(", ");
+    const r = await waSend(S, { messaging_product: "whatsapp", to, type: "template", template: { name: REMINDER, language: { code: "es" }, components: [{ type: "body", parameters: [first, prods].map((t) => ({ type: "text", text: oneLine(t).slice(0, 300) })) }] } });
+    await sb.from("wa_log").insert({ direction: "out", phone: to, order_id: o.id, kind: "template", text: REMINDER, payload: r });
+    if (r.messages?.[0]?.id) {
+      await sb.from("orders").update({ confirm_reminder_at: new Date().toISOString(), notes: (o.notes || "") + "\n[auto] Recordatorio de confirmación enviado (311 649 9736)." }).eq("id", o.id);
+    }
+    rems.push({ id: o.id, ok: !!r.messages });
+  }
+  return { ok: true, sent: out, reminders: rems };
 }
 
 async function confirmInMastershop(S: Record<string, string>, orderId: string) {
@@ -110,22 +130,23 @@ async function handleIncoming(S: Record<string, string>, m: any) {
     .order("created_at", { ascending: false }).limit(1);
   const o = list?.[0];
   await sb.from("wa_log").insert({ direction: "in", phone: from, order_id: o?.id || null, kind: m.type, text, payload: m });
-  if (!o) {
-    await sendText(S, from, `Hola 👋 Este número de Elixer Colombia es solo para confirmar pedidos. Para cualquier duda escríbenos a nuestro WhatsApp ${TEAM_WA} y con gusto te ayudamos 💛`);
-    return;
-  }
   const t = norm(text);
   const isYes = /^(si|sii+|confirmo|confirmado|claro|dale|listo|ok|okay)\b/.test(t) || t.includes("lo recibo");
   const isNo = /^(no\b|no puedo|cancel)/.test(t) || t.includes("no puedo recibir");
+  if (!o) {
+    if (isYes) await sendText(S, from, THANKS);
+    else await sendText(S, from, `Hola 👋 Este número de Elixer Colombia es para confirmar pedidos. Para cualquier duda escríbenos a nuestro WhatsApp ${TEAM_WA} y con gusto te ayudamos 💛`);
+    return;
+  }
   const d = new Date().toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
   if (isYes && o.ms_status === "Por Confirmar" && !o.confirm_reply) {
     await sb.from("orders").update({ confirm_reply: "si", confirm_reply_at: new Date().toISOString(), notes: (o.notes || "") + `\n[${d}] La clienta respondió "${text}" al WhatsApp automático.` }).eq("id", o.id);
     const r = await confirmInMastershop(S, o.id);
     if (r?.ok) {
-      await sendText(S, from, "¡Gracias! 🙌 Tu pedido quedó confirmado. En un momento te llega el número de guía para que lo sigas. Recuerda tener el pago listo al recibir 💛", o.id);
+      await sendText(S, from, THANKS, o.id);
     } else {
       await sb.from("orders").update({ ms_error: "No se pudo confirmar solo: " + JSON.stringify(r).slice(0, 500) }).eq("id", o.id);
-      await sendText(S, from, "¡Gracias! 🙌 Recibimos tu confirmación. En breve te enviamos el número de guía 💛", o.id);
+      await sendText(S, from, THANKS, o.id);
     }
     return;
   }
