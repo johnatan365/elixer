@@ -7,6 +7,7 @@ const TEMPLATE = "confirmacion_pedido_v1";
 const REMINDER = "recordatorio_confirmacion_v1";
 const REMIND_AFTER_H = 3;
 const TEAM_WA = "304 144 3377";
+const WABA = "1732182198499692";
 const THANKS = "¡Listo! Muchas gracias por confirmar 🙌 En un momento te estará llegando el número de guía de tu pedido 💛";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const cors = {
@@ -17,7 +18,7 @@ const cors = {
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
 async function secrets(): Promise<Record<string, string>> {
-  const { data } = await sb.from("app_secrets").select("name,value").in("name", ["WA_TOKEN", "WA_PHONE_ID", "WA_VERIFY_TOKEN", "MS_HOOK_TOKEN", "WA_AUTO_START", "WA_AUTO_ON", "MASTERSHOP_API_KEY"]);
+  const { data } = await sb.from("app_secrets").select("name,value").in("name", ["WA_TOKEN", "WA_PHONE_ID", "WA_VERIFY_TOKEN", "MS_HOOK_TOKEN", "WA_AUTO_START", "WA_AUTO_ON", "MASTERSHOP_API_KEY", "WA_TRACKING_ON"]);
   return Object.fromEntries((data || []).map((r: any) => [r.name, r.value]));
 }
 
@@ -76,10 +77,46 @@ function bogotaHour() {
   return Number(new Date().toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/Bogota" }));
 }
 
+// ── Seguimiento del envío (guía, reparto, oficina, novedad, entregado). Se activa con WA_TRACKING_ON = 1 ──
+const TRACK_TPL: Record<string, string> = { guia: "envio_guia_v1", reparto: "envio_reparto_v1", oficina: "envio_oficina_v1", novedad: "envio_novedad_v1", entregado: "envio_entregado_v1" };
+async function sendTracking(S: Record<string, string>) {
+  const { data: q } = await sb.from("wa_queue").select("id,order_id,kind,created_at").is("sent_at", null).order("id").limit(30);
+  const out: unknown[] = [];
+  for (const it of q || []) {
+    const old = Date.now() - new Date(it.created_at).getTime() > 36 * 3600e3;
+    if (S.WA_TRACKING_ON !== "1" || old) { await sb.from("wa_queue").update({ sent_at: new Date().toISOString(), result: { skipped: S.WA_TRACKING_ON !== "1" ? "apagado" : "vencido" } }).eq("id", it.id); continue; }
+    const { data: o } = await sb.from("orders").select("*").eq("id", it.order_id).single();
+    if (!o) continue;
+    const to = phone57(o.customer_phone);
+    const first = String(o.customer_name || "").trim().split(/\s+/)[0] || "";
+    const guia = String(o.tracking_code || "-");
+    const carrier = (String(o.notes || "").match(/Guía (\S+) \d/) || [])[1] || "InterRapidísimo";
+    const paid = o.payment_method === "addi" && o.addi_status === "APPROVED";
+    const total = paid ? "nada, ya está pagado" : "$" + Number(o.total_cop || 0).toLocaleString("es-CO");
+    const city = String(o.customer_city || "").split(",")[0] || "-";
+    const nov = ((String(o.notes || "").match(/NOVEDAD: ([^\n·]+)/g) || []).pop() || "").replace("NOVEDAD: ", "").trim() || "por favor comunícate con nosotros";
+    const params: Record<string, string[]> = {
+      guia: [first, carrier, guia, o.tracking_url || "https://www.interrapidisimo.com/sigue-tu-envio/"],
+      reparto: [first, guia, total],
+      oficina: [first, carrier, city, guia],
+      novedad: [first, guia, nov],
+      entregado: [first],
+    };
+    const name = TRACK_TPL[it.kind];
+    const r = await waSend(S, { messaging_product: "whatsapp", to, type: "template", template: { name, language: { code: "es" }, components: [{ type: "body", parameters: params[it.kind].map((t) => ({ type: "text", text: oneLine(t).slice(0, 300) })) }] } });
+    await sb.from("wa_log").insert({ direction: "out", phone: to, order_id: o.id, kind: "template", text: name, payload: r });
+    if (r.messages?.[0]?.id) await sb.from("wa_queue").update({ sent_at: new Date().toISOString(), result: r }).eq("id", it.id);
+    else await sb.from("wa_queue").update({ result: r }).eq("id", it.id);
+    out.push({ kind: it.kind, ok: !!r.messages });
+  }
+  return out;
+}
+
 async function sendPending(S: Record<string, string>) {
-  if (S.WA_AUTO_ON !== "1") return { ok: true, skipped: "apagado" };
   const h = bogotaHour();
   if (h < 8 || h >= 21) return { ok: true, skipped: "fuera de horario (8am-9pm)" };
+  const tracking = await sendTracking(S);
+  if (S.WA_AUTO_ON !== "1") return { ok: true, skipped: "confirmación apagada", tracking };
   const since = S.WA_AUTO_START || new Date().toISOString();
   const { data: rows } = await sb.from("orders").select("*")
     .eq("ms_status", "Por Confirmar").is("confirm_msg_sent_at", null).gte("created_at", since).limit(20);
@@ -106,7 +143,7 @@ async function sendPending(S: Record<string, string>) {
     }
     rems.push({ id: o.id, ok: !!r.messages });
   }
-  return { ok: true, sent: out, reminders: rems };
+  return { ok: true, sent: out, reminders: rems, tracking };
 }
 
 async function confirmInMastershop(S: Record<string, string>, orderId: string) {
@@ -200,6 +237,17 @@ Deno.serve(async (req) => {
     if (action === "send_pending") {
       if (req.headers.get("x-hook-token") !== S.MS_HOOK_TOKEN) return json({ error: "no autorizado" }, 401);
       return json(await sendPending(S));
+    }
+    if (action === "templates") {
+      if (req.headers.get("x-hook-token") !== S.MS_HOOK_TOKEN) return json({ error: "no autorizado" }, 401);
+      const b = await req.json().catch(() => ({}));
+      const created: unknown[] = [];
+      for (const t of (b.create || [])) {
+        const r = await fetch(`${G}/${WABA}/message_templates`, { method: "POST", headers: { Authorization: "Bearer " + S.WA_TOKEN, "Content-Type": "application/json" }, body: JSON.stringify(t) }).then((x) => x.json());
+        created.push({ name: t.name, r });
+      }
+      const list = await fetch(`${G}/${WABA}/message_templates?fields=name,status,rejected_reason&limit=50&access_token=${S.WA_TOKEN}`).then((x) => x.json());
+      return json({ created, list: list.data });
     }
     if (action === "send_test") {
       if (req.headers.get("x-hook-token") !== S.MS_HOOK_TOKEN) return json({ error: "no autorizado" }, 401);
