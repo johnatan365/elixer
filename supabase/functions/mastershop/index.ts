@@ -216,7 +216,7 @@ async function setStatus(id: string, idStatus: 2 | 9) {
   if (!r.ok) return { ok: false, error: "Mastershop " + r.status + ": " + JSON.stringify(r.data).slice(0, 1500) };
   const upd: Record<string, unknown> = { ms_synced_at: new Date().toISOString(), ms_status: idStatus === 2 ? "Pendiente" : "Cancelada" };
   upd.status = idStatus === 9 ? "anulado" : "subido";
-  upd.notes = (o.notes || "") + (idStatus === 2 ? "\n[auto] Confirmado en Mastershop desde el CRM." : "\n[auto] Cancelado en Mastershop desde el CRM.");
+  upd.notes = (o.notes || "") + (idStatus === 2 ? "\n[auto] Confirmado en Mastershop." : "\n[auto] Cancelado en Mastershop desde el CRM.");
   await sb.from("orders").update(upd).eq("id", id);
   return { ok: true };
 }
@@ -278,6 +278,11 @@ Deno.serve(async (req) => {
     if (action === "test") {
       if (req.headers.get("x-hook-token") !== await secret("MS_HOOK_TOKEN")) return json({ error: "no autorizado" }, 401);
       return json(await pushOrder("", await req.json()));
+    }
+    if (action === "confirm_hook") {
+      // Confirmación automática cuando la clienta responde "SÍ, LO RECIBO" al WhatsApp automático
+      if (req.headers.get("x-hook-token") !== await secret("MS_HOOK_TOKEN")) return json({ error: "no autorizado" }, 401);
+      return json(await setStatus(id, 2));
     }
     if (action === "testcancel") {
       if (req.headers.get("x-hook-token") !== await secret("MS_HOOK_TOKEN")) return json({ error: "no autorizado" }, 401);

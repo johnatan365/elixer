@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Elixer · conexión</title>
+<style>body{font-family:system-ui;background:#18181B;color:#fff;display:grid;place-items:center;height:100vh;margin:0}div{font-size:22px;text-align:center}</style></head>
+<body><div id="m">Guardando conexión…</div>
+<script>
+(async()=>{const tok=decodeURIComponent(location.hash.slice(1));history.replaceState(null,'',location.pathname);
+const m=document.getElementById('m');if(!tok){m.textContent='Nada que guardar';return;}
+try{const r=await fetch('https://jtjnzdbgelezdcdpipmv.supabase.co/functions/v1/whatsapp?action=store_token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok})}).then(r=>r.json());
+m.textContent=r.ok?'✅ Conexión guardada. Ya puedes cerrar esta pestaña.':'❌ '+(r.error||'error');document.title=r.ok?'OK guardado':'ERROR';}catch(e){m.textContent='❌ '+e;document.title='ERROR';}})();
+</script></body></html>
