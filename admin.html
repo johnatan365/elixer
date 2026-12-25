@@ -102,13 +102,12 @@
     .status-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-radius:20px;white-space:nowrap;}
     .status-pendiente{background:#FEF3C7;color:#D97706;}
     .status-confirmado{background:#DBEAFE;color:#2563EB;}
-    .status-enviado{background:#EDE9FE;color:#7C3AED;}
+    .status-por_recoger{background:#E0E7FF;color:#4338CA;}
+    .status-en_transito{background:#EDE9FE;color:#7C3AED;}
     .status-entregado{background:#DCFCE7;color:#16A34A;}
     .status-novedad{background:#FEE2E2;color:#DC2626;}
     .status-anulado{background:#F3F4F6;color:#6B7280;}
-    .status-cancelado{background:#FDF2F8;color:#9D174D;}
     .status-devolucion{background:#FFF7ED;color:#C2410C;}
-    .status-subido{background:#CFFAFE;color:#0891B2;}
 
     /* DRAWER */
     .drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:200;backdrop-filter:blur(2px);}
@@ -366,15 +365,19 @@
       </div>
       <div class="stat-card" id="stat-pendiente" onclick="filterStatus('pendiente')">
         <div class="stat-count" style="color:var(--pending);" id="cnt-pendiente">0</div>
-        <div class="stat-label"><span class="stat-dot" style="background:var(--pending);"></span>Pendientes</div>
+        <div class="stat-label"><span class="stat-dot" style="background:var(--pending);"></span>Por confirmar</div>
       </div>
       <div class="stat-card" id="stat-confirmado" onclick="filterStatus('confirmado')">
         <div class="stat-count" style="color:var(--confirmed);" id="cnt-confirmado">0</div>
         <div class="stat-label"><span class="stat-dot" style="background:var(--confirmed);"></span>Confirmados</div>
       </div>
-      <div class="stat-card" id="stat-enviado" onclick="filterStatus('enviado')">
-        <div class="stat-count" style="color:var(--shipped);" id="cnt-enviado">0</div>
-        <div class="stat-label"><span class="stat-dot" style="background:var(--shipped);"></span>Enviados</div>
+      <div class="stat-card" id="stat-por_recoger" onclick="filterStatus('por_recoger')">
+        <div class="stat-count" style="color:#4338CA;" id="cnt-por_recoger">0</div>
+        <div class="stat-label"><span class="stat-dot" style="background:#4338CA;"></span>Por recoger</div>
+      </div>
+      <div class="stat-card" id="stat-en_transito" onclick="filterStatus('en_transito')">
+        <div class="stat-count" style="color:var(--shipped);" id="cnt-en_transito">0</div>
+        <div class="stat-label"><span class="stat-dot" style="background:var(--shipped);"></span>En tránsito</div>
       </div>
       <div class="stat-card" id="stat-novedad" onclick="filterStatus('novedad')">
         <div class="stat-count" style="color:var(--issue);" id="cnt-novedad">0</div>
@@ -384,21 +387,13 @@
         <div class="stat-count" style="color:var(--delivered);" id="cnt-entregado">0</div>
         <div class="stat-label"><span class="stat-dot" style="background:var(--delivered);"></span>Entregados</div>
       </div>
-      <div class="stat-card" id="stat-anulado" onclick="filterStatus('anulado')">
-        <div class="stat-count" style="color:#6B7280;" id="cnt-anulado">0</div>
-        <div class="stat-label"><span class="stat-dot" style="background:#6B7280;"></span>Anulados</div>
-      </div>
-      <div class="stat-card" id="stat-cancelado" onclick="filterStatus('cancelado')">
-        <div class="stat-count" style="color:#9D174D;" id="cnt-cancelado">0</div>
-        <div class="stat-label"><span class="stat-dot" style="background:#9D174D;"></span>Cancelados</div>
-      </div>
-      <div class="stat-card" id="stat-subido" onclick="filterStatus('subido')">
-        <div class="stat-count" style="color:var(--uploaded);" id="cnt-subido">0</div>
-        <div class="stat-label"><span class="stat-dot" style="background:var(--uploaded);"></span>Subidos</div>
-      </div>
       <div class="stat-card" id="stat-devolucion" onclick="filterStatus('devolucion')">
         <div class="stat-count" style="color:#C2410C;" id="cnt-devolucion">0</div>
         <div class="stat-label"><span class="stat-dot" style="background:#C2410C;"></span>Devoluciones</div>
+      </div>
+      <div class="stat-card" id="stat-anulado" onclick="filterStatus('anulado')">
+        <div class="stat-count" style="color:#6B7280;" id="cnt-anulado">0</div>
+        <div class="stat-label"><span class="stat-dot" style="background:#6B7280;"></span>Anulados</div>
       </div>
     </div>
 
@@ -434,15 +429,14 @@
       <span class="bulk-bar-txt" id="bulk-count-txt">0 seleccionados</span>
       <select class="bulk-status-select" id="bulk-status-select">
         <option value="">Cambiar estado a...</option>
-        <option value="pendiente">⏳ Pendiente</option>
+        <option value="pendiente">⏳ Pendiente (por confirmar)</option>
         <option value="confirmado">✓ Confirmado</option>
-        <option value="enviado">🚚 Enviado</option>
-        <option value="subido">📤 Subido</option>
-        <option value="entregado">✅ Entregado</option>
+        <option value="por_recoger">📦 Por recoger</option>
+        <option value="en_transito">🚚 En tránsito</option>
         <option value="novedad">⚠️ Novedad</option>
+        <option value="entregado">✅ Entregado</option>
         <option value="devolucion">↩️ Devolución</option>
         <option value="anulado">✗ Anulado</option>
-        <option value="cancelado">✗ Cancelado</option>
       </select>
       <button class="bulk-apply-btn" onclick="applyBulkStatus()">Aplicar</button>
       <button class="bulk-cancel-btn" onclick="clearSelection()">✕</button>
@@ -571,15 +565,14 @@
       <div class="drawer-section-title">Gestión del pedido</div>
       <label class="form-lbl">Estado</label>
       <select class="status-select" id="d-status" onchange="autoSaveOrder()">
-        <option value="pendiente">Pendiente</option>
+        <option value="pendiente">Pendiente (por confirmar)</option>
         <option value="confirmado">Confirmado</option>
-        <option value="enviado">Enviado</option>
-        <option value="subido">Subido</option>
+        <option value="por_recoger">Por recoger</option>
+        <option value="en_transito">En tránsito</option>
         <option value="novedad">Novedad</option>
         <option value="entregado">Entregado</option>
-        <option value="anulado">Anulado</option>
-        <option value="cancelado">Cancelado</option>
         <option value="devolucion">Devolución</option>
+        <option value="anulado">Anulado</option>
       </select>
       <label class="form-lbl" style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;"><span>🔒 Notas internas <span style="font-weight:400;color:#9CA3AF;">(solo tú las ves)</span></span><button class="copy-btn" onclick="copyField('d-notes',this)" title="Copiar">📋</button></label>
       <textarea class="notes-textarea" id="d-notes" placeholder="Tracking, número de guía, observaciones..." oninput="scheduleAutoSave()"></textarea>
@@ -634,11 +627,11 @@
 
       <div class="modal-section-title">Estado inicial</div>
       <select id="no-status" class="status-select">
-        <option value="pendiente">⏳ Pendiente</option>
+        <option value="pendiente">⏳ Pendiente (por confirmar)</option>
         <option value="confirmado">✓ Confirmado</option>
-        <option value="enviado">🚚 Enviado</option>
-        <option value="subido">📤 Subido</option>
-        <option value="devolucion">↩️ Devolución</option>
+        <option value="por_recoger">📦 Por recoger</option>
+        <option value="en_transito">🚚 En tránsito</option>
+        <option value="entregado">✅ Entregado</option>
       </select>
 
       <div class="modal-section-title">Origen del pedido</div>
@@ -795,21 +788,12 @@ function setDatePreset(p){
 
 function updateStats(){
   const rangeOrders=ordersInRange();
-  const counts={all:rangeOrders.length,pendiente:0,confirmado:0,enviado:0,entregado:0,novedad:0,anulado:0,cancelado:0,subido:0,devolucion:0};
+  const counts={all:rangeOrders.length,pendiente:0,confirmado:0,por_recoger:0,en_transito:0,novedad:0,entregado:0,devolucion:0,anulado:0};
   rangeOrders.forEach(o=>{if(counts[o.status]!==undefined)counts[o.status]++;});
-  const valid=rangeOrders.filter(o=>!['anulado','cancelado','devolucion'].includes(o.status));
+  const valid=rangeOrders.filter(o=>!['anulado','devolucion'].includes(o.status));
   document.getElementById('period-orders').textContent=rangeOrders.length;
   document.getElementById('period-sales').textContent=valid.reduce((a,o)=>a+(Number(o.total_cop)||0),0).toLocaleString('es-CO');
-  document.getElementById('cnt-all').textContent=counts.all;
-  document.getElementById('cnt-anulado').textContent=counts.anulado;
-  document.getElementById('cnt-cancelado').textContent=counts.cancelado;
-  document.getElementById('cnt-subido').textContent=counts.subido;
-  document.getElementById('cnt-devolucion').textContent=counts.devolucion;
-  document.getElementById('cnt-pendiente').textContent=counts.pendiente;
-  document.getElementById('cnt-confirmado').textContent=counts.confirmado;
-  document.getElementById('cnt-enviado').textContent=counts.enviado;
-  document.getElementById('cnt-entregado').textContent=counts.entregado;
-  document.getElementById('cnt-novedad').textContent=counts.novedad;
+  Object.keys(counts).forEach(k=>{const el=document.getElementById('cnt-'+k); if(el) el.textContent=counts[k];});
 }
 
 function filterStatus(status){
@@ -920,7 +904,7 @@ function payBadge(o){
   return '<div style="margin-top:4px"><span style="display:inline-block;background:'+m[0]+';color:'+m[1]+';font-size:9.5px;font-weight:800;letter-spacing:.5px;border-radius:20px;padding:3px 8px;white-space:nowrap">'+m[2]+'</span></div>';
 }
 function statusLabel(s){
-  return{pendiente:'⏳ Pendiente',confirmado:'✓ Confirmado',enviado:'🚚 Enviado',subido:'📤 Subido',entregado:'✅ Entregado',novedad:'⚠️ Novedad',devolucion:'↩️ Devolución',anulado:'✗ Anulado',cancelado:'✗ Cancelado'}[s]||s;
+  return{pendiente:'⏳ Pendiente',confirmado:'✓ Confirmado',por_recoger:'📦 Por recoger',en_transito:'🚚 En tránsito',entregado:'✅ Entregado',novedad:'⚠️ Novedad',devolucion:'↩️ Devolución',anulado:'✗ Anulado'}[s]||s;
 }
 
 function openDrawer(id){
@@ -1021,7 +1005,7 @@ function paintMsBox(o){
   const btns=[];
   if(o.ms_order_id&&(o.ms_status==='Por Confirmar'||!o.ms_status)) btns.push('<button class="ms-btn ok" onclick="msAction(\'confirm\')">✓ Confirmar pedido</button>');
   if(o.ms_order_id&&['Por Confirmar','Pendiente'].includes(o.ms_status||'Por Confirmar')) btns.push('<button class="ms-btn no" onclick="msAction(\'cancel\')">Cancelar</button>');
-  if(!o.ms_order_id&&!['anulado','cancelado'].includes(o.status)) btns.push('<button class="ms-btn re" onclick="msAction(\'retry\')">Subir a Mastershop</button>');
+  if(!o.ms_order_id&&!['anulado'].includes(o.status)) btns.push('<button class="ms-btn re" onclick="msAction(\'retry\')">Subir a Mastershop</button>');
   if(btns.length) h+='<div class="ms-btns">'+btns.join('')+'</div>';
   if(o.ms_order_id&&o.ms_status==='Por Confirmar') h+='<div class="ms-line" style="color:#6B7280;font-size:11.5px;margin-top:6px;">Cuando la clienta responda "SÍ, LO RECIBO", toca Confirmar: Mastershop genera la guía y se la avisa.</div>';
   box.innerHTML=h;

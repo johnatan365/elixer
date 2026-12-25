@@ -207,7 +207,7 @@ async function setStatus(id: string, idStatus: 2 | 9) {
     const st = Number(g.data?.idStatus || 0);
     if (st >= 2 && st !== 9) {
       const guide = g.data?.orderLogistics?.carrierTracking?.guide || null;
-      const upd2: Record<string, unknown> = { ms_synced_at: new Date().toISOString(), ms_status: STATUS_NAME[st] || g.data?.statusName, status: st >= 3 ? "enviado" : "subido" };
+      const upd2: Record<string, unknown> = { ms_synced_at: new Date().toISOString(), ms_status: STATUS_NAME[st] || g.data?.statusName, status: CRM_STATUS[st] || "confirmado" };
       if (guide) { upd2.tracking_code = String(guide); upd2.tracking_url = g.data?.orderLogistics?.carrierTracking?.orderTracking || null; }
       await sb.from("orders").update(upd2).eq("id", id);
       return { ok: true, already: true };
@@ -215,14 +215,16 @@ async function setStatus(id: string, idStatus: 2 | 9) {
   }
   if (!r.ok) return { ok: false, error: "Mastershop " + r.status + ": " + JSON.stringify(r.data).slice(0, 1500) };
   const upd: Record<string, unknown> = { ms_synced_at: new Date().toISOString(), ms_status: idStatus === 2 ? "Pendiente" : "Cancelada" };
-  upd.status = idStatus === 9 ? "anulado" : "subido";
+  upd.status = idStatus === 9 ? "anulado" : "confirmado";
   upd.notes = (o.notes || "") + (idStatus === 2 ? "\n[auto] Confirmado en Mastershop." : "\n[auto] Cancelado en Mastershop desde el CRM.");
   await sb.from("orders").update(upd).eq("id", id);
   return { ok: true };
 }
 
-const STATUS_NAME: Record<number, string> = { 1: "Por Confirmar", 2: "Pendiente", 3: "Por Alistar", 4: "Por Recolectar", 5: "Recolectada", 6: "En tránsito", 8: "Entregada", 9: "Cancelada", 10: "Devuelta", 11: "Reclamaciones" };
-const CRM_STATUS: Record<number, string> = { 2: "subido", 3: "enviado", 4: "enviado", 5: "enviado", 6: "enviado", 8: "entregado", 9: "anulado", 10: "devolucion" };
+const STATUS_NAME: Record<number, string> = { 1: "Por Confirmar", 2: "Pendiente", 3: "Por Alistar", 4: "Por Recolectar", 5: "Recolectada", 6: "En tránsito", 7: "Novedad", 8: "Entregada", 9: "Cancelada", 10: "Devuelta", 11: "Reclamaciones" };
+// Estado del CRM según Mastershop (Mastershop manda). "pendiente" del CRM = por confirmar.
+const CRM_STATUS: Record<number, string> = { 1: "pendiente", 2: "confirmado", 3: "confirmado", 4: "por_recoger", 5: "en_transito", 6: "en_transito", 7: "novedad", 8: "entregado", 9: "anulado", 10: "devolucion", 11: "novedad" };
+const FINAL = new Set(["entregado", "devolucion", "anulado"]);
 
 async function webhook(payload: any) {
   const b = payload?.body || payload || {};
@@ -238,9 +240,7 @@ async function webhook(payload: any) {
   if (idStatus && STATUS_NAME[idStatus]) {
     upd.ms_status = STATUS_NAME[idStatus];
     const next = CRM_STATUS[idStatus];
-    // No bajar de estado: si ya está entregado/devolución no lo regresamos
-    const rank: Record<string, number> = { pendiente: 0, subido: 1, enviado: 2, entregado: 3, devolucion: 3, anulado: 3 };
-    if (next && (rank[next] ?? 0) >= (rank[o.status] ?? 0) && next !== o.status) upd.status = next;
+    if (next) upd.status = next;
   }
   const lg = b.order_logistics;
   if (lg?.carrier_tracking_code && lg.carrier_tracking_code !== o.tracking_code) {
@@ -251,7 +251,11 @@ async function webhook(payload: any) {
   const cs = b.carrier_status_info?.carrier_status;
   if (cs) { upd.carrier_status = cs; lines.push("Transportadora: " + cs); }
   const nv = b.carrier_novelty;
-  if (nv?.description) lines.push("NOVEDAD: " + nv.description + (nv.note ? " — " + nv.note : ""));
+  if (nv?.description) {
+    lines.push("NOVEDAD: " + nv.description + (nv.note ? " — " + nv.note : ""));
+    // Novedad de la transportadora: marcar para revisar (si el pedido no está ya cerrado)
+    if (!FINAL.has(String(upd.status || o.status))) upd.status = "novedad";
+  }
   if (lines.length) {
     const d = new Date().toLocaleDateString("es-CO", { day: "numeric", month: "short", timeZone: "America/Bogota" });
     upd.notes = (o.notes || "") + `\n[${d}] ` + lines.join(" · ");
@@ -278,6 +282,24 @@ Deno.serve(async (req) => {
     if (action === "test") {
       if (req.headers.get("x-hook-token") !== await secret("MS_HOOK_TOKEN")) return json({ error: "no autorizado" }, 401);
       return json(await pushOrder("", await req.json()));
+    }
+    if (action === "resync") {
+      // Pone el estado del CRM igual al de Mastershop para todos los pedidos abiertos
+      if (req.headers.get("x-hook-token") !== await secret("MS_HOOK_TOKEN")) return json({ error: "no autorizado" }, 401);
+      const { data: rows } = await sb.from("orders").select("id,status,ms_order_id,tracking_code").not("ms_order_id", "is", null).not("status", "in", "(entregado,devolucion,anulado)");
+      const out: unknown[] = [];
+      for (const o of rows || []) {
+        const g = await ms(`/api/orders?idOrder=${o.ms_order_id}`, "GET");
+        const st = Number(g.data?.idStatus || 0);
+        if (!st) { out.push({ id: o.id, error: g.status }); continue; }
+        const upd: Record<string, unknown> = { ms_status: STATUS_NAME[st] || g.data?.statusName, ms_synced_at: new Date().toISOString() };
+        if (CRM_STATUS[st]) upd.status = CRM_STATUS[st];
+        const guide = g.data?.orderLogistics?.carrierTracking?.guide;
+        if (guide && !o.tracking_code) { upd.tracking_code = String(guide); upd.tracking_url = g.data?.orderLogistics?.carrierTracking?.orderTracking || null; }
+        await sb.from("orders").update(upd).eq("id", o.id);
+        out.push({ id: o.id, ms: st, crm: upd.status, name: g.data?.statusName });
+      }
+      return json({ ok: true, out });
     }
     if (action === "confirm_hook") {
       // Confirmación automática cuando la clienta responde "SÍ, LO RECIBO" al WhatsApp automático
