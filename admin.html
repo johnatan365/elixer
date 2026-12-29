@@ -195,6 +195,26 @@
     .new-order-btn:hover{background:var(--gold-light);}
     .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:400;align-items:center;justify-content:center;backdrop-filter:blur(2px);}
     .modal-overlay.open{display:flex;}
+    .wa-box{max-width:900px;height:85vh;display:flex;flex-direction:column;overflow:hidden;}
+    .wa-wrap{display:flex;flex:1;min-height:0;}
+    .wa-list{width:300px;border-right:1px solid #E5E7EB;overflow-y:auto;flex-shrink:0;}
+    .wa-item{padding:12px 14px;border-bottom:1px solid #F3F4F6;cursor:pointer;}
+    .wa-item:hover,.wa-item.active{background:#F9FAFB;}
+    .wa-item-name{font-weight:700;font-size:13px;color:#111827;display:flex;justify-content:space-between;gap:6px;}
+    .wa-item-name span{font-weight:500;font-size:11px;color:#9CA3AF;white-space:nowrap;}
+    .wa-item-last{font-size:12px;color:#6B7280;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .wa-badge{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;margin-top:4px;}
+    .wa-badge.si{background:#DCFCE7;color:#166534;}.wa-badge.no{background:#FEE2E2;color:#991B1B;}.wa-badge.esp{background:#FEF3C7;color:#92400E;}
+    .wa-chat{flex:1;display:flex;flex-direction:column;min-width:0;background:#EFEAE2;}
+    .wa-chat-head{padding:10px 14px;background:#fff;border-bottom:1px solid #E5E7EB;font-size:13px;}
+    .wa-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:6px;}
+    .wa-msg{max-width:78%;padding:7px 10px;border-radius:8px;font-size:13px;line-height:1.4;white-space:pre-wrap;word-wrap:break-word;box-shadow:0 1px 1px rgba(0,0,0,.08);}
+    .wa-msg.out{align-self:flex-end;background:#D9FDD3;}.wa-msg.in{align-self:flex-start;background:#fff;}
+    .wa-msg small{display:block;text-align:right;font-size:10px;color:#6B7280;margin-top:3px;}
+    .wa-msg.err{background:#FEE2E2;}
+    .wa-empty{margin:auto;color:#6B7280;font-size:13px;text-align:center;padding:20px;}
+    .wa-back{display:none;}
+    @media(max-width:700px){.wa-box{height:100vh;max-height:100vh;border-radius:0;}.wa-list{width:100%;border-right:none;}.wa-chat{display:none;}.wa-wrap.show-chat .wa-list{display:none;}.wa-wrap.show-chat .wa-chat{display:flex;}.wa-back{display:inline-block;margin-right:8px;background:none;border:none;font-size:18px;cursor:pointer;}}
     .modal-box{background:#fff;border-radius:16px;padding:0;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.25);}
     .modal-header{padding:24px 28px;border-bottom:1px solid #E5E7EB;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:10;border-radius:16px 16px 0 0;}
     .modal-header-title{font-family:'Cormorant Garamond',serif;font-size:24px;color:#111;}
@@ -402,6 +422,7 @@
       <input type="text" class="search-input" id="search-input" placeholder="Buscar por nombre, teléfono o ciudad..." oninput="renderTable()"/>
       <button class="refresh-btn" onclick="loadOrders()">↺ Actualizar</button>
       <button class="new-order-btn" onclick="openNewOrderModal()">＋ Nuevo pedido</button>
+      <button class="refresh-btn" onclick="openWaModal()" title="Mensajes del WhatsApp automático 311 649 9736">💬 WhatsApp automático</button>
       <span class="orders-count" id="orders-count"></span>
       <div style="position:relative;">
         <button class="col-toggle-btn" onclick="toggleColPanel(event)" id="col-toggle-btn">⊞ Columnas</button>
@@ -580,6 +601,23 @@
       <button class="delete-order-btn" onclick="confirmDelete()">🗑️ Eliminar este pedido</button>
     </div>
 
+  </div>
+</div>
+
+<!-- WHATSAPP AUTOMÁTICO -->
+<div class="modal-overlay" id="wa-overlay" onclick="if(event.target===this)closeWaModal()">
+  <div class="modal-box wa-box">
+    <div class="modal-header">
+      <div class="modal-header-title">💬 WhatsApp automático (311 649 9736)</div>
+      <div style="display:flex;align-items:center;gap:8px;"><button class="refresh-btn" onclick="loadWa()">↺</button><button class="modal-close" onclick="closeWaModal()">×</button></div>
+    </div>
+    <div class="wa-wrap" id="wa-wrap">
+      <div class="wa-list" id="wa-list"><div class="wa-empty">Cargando…</div></div>
+      <div class="wa-chat">
+        <div class="wa-chat-head" id="wa-chat-head"><button class="wa-back" onclick="document.getElementById('wa-wrap').classList.remove('show-chat')">←</button><span id="wa-chat-title">Escoge una conversación</span></div>
+        <div class="wa-msgs" id="wa-msgs"><div class="wa-empty">Aquí ves lo que el sistema le mandó a cada clienta y lo que ella respondió.<br>Solo lectura: no se puede escribir desde aquí.</div></div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1297,6 +1335,55 @@ async function saveCustomerData(){
 }
 
 // ===================== NEW ORDER MODAL =====================
+// ── WhatsApp automático: ver conversaciones del 311 (solo lectura) ──
+const WA_TPL_TXT={confirmacion_pedido_v1:'📦 Mensaje de confirmación del pedido (con botones SÍ, LO RECIBO / NO PUEDO RECIBIRLO)',recordatorio_confirmacion_v1:'⏰ Recordatorio para confirmar el pedido',envio_guia_v1:'🚚 Aviso: número de guía',envio_reparto_v1:'🛵 Aviso: pedido en reparto',envio_oficina_v1:'🏢 Aviso: pedido en oficina',envio_novedad_v1:'⚠️ Aviso: novedad en el envío',envio_entregado_v1:'✅ Aviso: pedido entregado'};
+let waConvs=[], waCur=null;
+function openWaModal(){document.getElementById('wa-overlay').classList.add('open');loadWa();}
+function closeWaModal(){document.getElementById('wa-overlay').classList.remove('open');}
+const waEsc=t=>String(t||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const waFecha=d=>new Date(d).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'America/Bogota'});
+function waTel(p){const d=String(p||'').replace(/\D/g,'');return d.length===12&&d.startsWith('57')?d.slice(2):d;}
+async function loadWa(){
+  const list=document.getElementById('wa-list');
+  const {data,error}=await sb.from('wa_log').select('id,created_at,direction,phone,order_id,kind,text,payload').order('created_at',{ascending:true}).limit(3000);
+  if(error){list.innerHTML='<div class="wa-empty">No se pudo cargar: '+waEsc(error.message)+'</div>';return;}
+  const byPhone={};
+  for(const m of data||[]){(byPhone[m.phone]=byPhone[m.phone]||[]).push(m);}
+  const ordById={},ordByTel={};
+  for(const o of (typeof allOrders!=='undefined'?allOrders:[])){ordById[o.id]=o;ordByTel[waTel(o.customer_phone)]=o;}
+  waConvs=Object.entries(byPhone).map(([phone,msgs])=>{
+    const oid=[...msgs].reverse().find(m=>m.order_id)?.order_id;
+    const o=(oid&&ordById[oid])||ordByTel[waTel(phone)]||null;
+    return {phone,msgs,o,last:msgs[msgs.length-1]};
+  }).sort((a,b)=>new Date(b.last.created_at)-new Date(a.last.created_at));
+  if(!waConvs.length){list.innerHTML='<div class="wa-empty">Todavía no hay mensajes del WhatsApp automático.</div>';return;}
+  list.innerHTML=waConvs.map((c,i)=>{
+    const name=c.o?c.o.customer_name:('+'+c.phone);
+    const r=c.o?.confirm_reply; const badge=r?(/^si|^sí/i.test(r)?'<span class="wa-badge si">Confirmó</span>':(/^no/i.test(r)?'<span class="wa-badge no">No puede recibir</span>':'<span class="wa-badge si">'+waEsc(r).slice(0,30)+'</span>')):(c.o?'<span class="wa-badge esp">Sin respuesta</span>':'');
+    return '<div class="wa-item'+(waCur===c.phone?' active':'')+'" onclick="showWaChat('+i+')"><div class="wa-item-name">'+waEsc(name)+'<span>'+waFecha(c.last.created_at)+'</span></div><div class="wa-item-last">'+(c.last.direction==='out'?'Tú: ':'')+waEsc(waMsgText(c.last))+'</div>'+badge+'</div>';
+  }).join('');
+  if(waCur){const i=waConvs.findIndex(c=>c.phone===waCur); if(i>=0) showWaChat(i,true);}
+}
+function waMsgText(m){
+  if(m.direction==='status') return '❌ Mensaje no entregado';
+  if(m.kind==='template') return WA_TPL_TXT[m.text]||('Plantilla: '+m.text);
+  return m.text||('['+m.kind+']');
+}
+function showWaChat(i,keep){
+  const c=waConvs[i]; if(!c) return; waCur=c.phone;
+  document.querySelectorAll('.wa-item').forEach((el,j)=>el.classList.toggle('active',j===i));
+  const o=c.o;
+  document.getElementById('wa-chat-title').innerHTML='<b>'+waEsc(o?o.customer_name:'+'+c.phone)+'</b> · '+waTel(c.phone)+(o?' · '+waEsc(o.customer_city||'')+' · $'+Number(o.total_cop||0).toLocaleString('es-CO')+' · '+waEsc(o.status||''):'');
+  const box=document.getElementById('wa-msgs');
+  box.innerHTML=c.msgs.map(m=>{
+    if(m.direction==='status') return '<div class="wa-msg err" style="align-self:center;">❌ WhatsApp no pudo entregar el mensaje anterior<small>'+waFecha(m.created_at)+'</small></div>';
+    const fail=m.direction==='out'&&m.payload&&m.payload.error;
+    return '<div class="wa-msg '+(m.direction==='out'?'out':'in')+(fail?' err':'')+'">'+waEsc(waMsgText(m))+(fail?'\n❌ No se pudo enviar':'')+'<small>'+waFecha(m.created_at)+'</small></div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+  if(!keep) document.getElementById('wa-wrap').classList.add('show-chat');
+}
+
 function openNewOrderModal(){
   document.getElementById('no-name').value='';
   document.getElementById('no-phone').value='';
