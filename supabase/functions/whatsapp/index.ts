@@ -7,6 +7,7 @@ const TEMPLATE = "confirmacion_pedido_v1";
 const REMINDER = "recordatorio_confirmacion_v1";
 const REMIND_AFTER_H = 3;
 const TEAM_WA = "304 144 3377";
+const TEAM_LINK = "https://wa.me/573041443377";
 const WABA = "1732182198499692";
 const THANKS = "¡Listo! Muchas gracias por confirmar 🙌 En un momento te estará llegando el número de guía de tu pedido 💛";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -39,7 +40,7 @@ async function waSend(S: Record<string, string>, body: unknown) {
   return await r.json();
 }
 async function sendText(S: Record<string, string>, to: string, text: string, orderId?: string) {
-  const r = await waSend(S, { messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { body: text } });
+  const r = await waSend(S, { messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { body: text, preview_url: false } });
   await sb.from("wa_log").insert({ direction: "out", phone: to, order_id: orderId || null, kind: "text", text, payload: r });
   return r;
 }
@@ -172,7 +173,7 @@ async function handleIncoming(S: Record<string, string>, m: any) {
   const isNo = /^(no\b|no puedo|cancel)/.test(t) || t.includes("no puedo recibir");
   if (!o) {
     if (isYes) await sendText(S, from, THANKS);
-    else await sendText(S, from, `Hola 👋 Este número de Elixer Colombia es para confirmar pedidos. Para cualquier duda escríbenos a nuestro WhatsApp ${TEAM_WA} y con gusto te ayudamos 💛`);
+    else await sendText(S, from, `Hola 👋 Este número de Elixer Colombia es solo para confirmar pedidos. Para hacer un pedido o resolver cualquier duda, toca aquí y escríbenos a nuestro WhatsApp de atención 💛\n\n👉 ${TEAM_LINK}`);
     return;
   }
   const d = new Date().toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Bogota" });
@@ -201,12 +202,14 @@ async function handleIncoming(S: Record<string, string>, m: any) {
       ...(cancelOk ? { ms_status: "Cancelada", ms_synced_at: new Date().toISOString() } : {}),
       notes: (o.notes || "") + `\n[${d}] La clienta respondió "${text}" (NO puede recibir). Anulado${cancelOk ? " y cancelado en Mastershop" : ""} automáticamente.`,
     }).eq("id", o.id);
-    await sendText(S, from, `Entendido, gracias por avisarnos 🙏 Cancelamos este pedido. Si quieres pedirlo para otra dirección o fecha, escríbenos a ${TEAM_WA} y con gusto te ayudamos.`, o.id);
+    await sendText(S, from, `Entendido, gracias por avisarnos 🙏 Cancelamos este pedido. Si más adelante quieres hacer un pedido, toca aquí y escríbenos con gusto 💛\n\n👉 ${TEAM_LINK}`, o.id);
     return;
   }
   await sb.from("orders").update({ notes: (o.notes || "") + `\n[${d}] Mensaje de la clienta al WhatsApp automático: "${text.slice(0, 300)}"` }).eq("id", o.id);
   if (!o.confirm_reply) {
-    await sendText(S, from, `Gracias por escribirnos 💛 Para confirmar tu pedido toca el botón *SÍ, LO RECIBO*. Si tienes otra duda, escríbenos a ${TEAM_WA}.`, o.id);
+    await sendText(S, from, `Gracias por escribirnos 💛 Para confirmar tu pedido toca el botón *SÍ, LO RECIBO*. Si tienes otra duda, toca aquí y escríbenos a nuestro WhatsApp de atención:\n\n👉 ${TEAM_LINK}`, o.id);
+  } else {
+    await sendText(S, from, `Gracias por escribirnos 💛 Este número es solo para confirmar pedidos. Para cualquier duda o un nuevo pedido, toca aquí y escríbenos a nuestro WhatsApp de atención:\n\n👉 ${TEAM_LINK}`, o.id);
   }
 }
 
