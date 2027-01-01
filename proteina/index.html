@@ -10,7 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init','1284056950349379');fbq('track','PageView');fbq('track','ViewContent',{content_name:'Proteína Capilar',currency:'COP',value:79000});
+fbq('init','1284056950349379');fbq('track','PageView');fbq('track','ViewContent',{content_name:'Proteína Capilar',currency:'COP',value:89000});
 </script>
 <style>
 :root{--ink:#141414;--muted:#6b6b6b;--line:#ececec;--soft:#f7f6f3;--gold:#b8923a;--green:#1f8a4c;--red:#c0392b;--addi:#0a3cff}
@@ -276,9 +276,9 @@ const $=id=>document.getElementById(id);
 const fmt=n=>'$'+Number(n).toLocaleString('es-CO');
 const ADDI_SLUG='jaxper-ecommerce',ADDI_FN='https://jtjnzdbgelezdcdpipmv.supabase.co/functions/v1/addi';
 const OPTS=[
-  {id:'super_promo',name:'2 Proteínas + Shampoo gratis',sub:'Ahorras $70.500 · cada Proteína te sale a $69.500 y el Shampoo va de regalo',price:139000,was:209500,img:'k-superpromo.webp',tag:'Mejor precio',dk:1,items:[['Proteína Capilar 500 g',2],['Shampoo Bomba de Frutas 500 g (regalo)',1]]},
-  {id:'kit_ritual',name:'Proteína + Shampoo',sub:'La rutina completa · ahorras $13.500',price:117000,was:130500,img:'k-ritual500.webp',tag:'Rutina completa',items:[['Proteína Capilar 500 g',1],['Shampoo Bomba de Frutas 500 g',1]]},
-  {id:'amino1',name:'1 Proteína Capilar 500 g',sub:'Rinde 2 a 3 aplicaciones',price:79000,img:'p-amino500.webp',items:[['Proteína Capilar 500 g',1]]}
+  {id:'super_promo',name:'2 Proteínas + Shampoo gratis',sub:'Ahorras $90.500 · cada Proteína te sale a $69.500 y el Shampoo va de regalo',price:139000,was:229500,img:'k-superpromo.webp',tag:'Mejor precio',dk:1,items:[['Proteína Capilar 500 g',2],['Shampoo Bomba de Frutas 500 g (regalo)',1]]},
+  {id:'kit_ritual',name:'Proteína + Shampoo',sub:'La rutina completa · ahorras $23.500',price:117000,was:140500,img:'k-ritual500.webp',tag:'Rutina completa',items:[['Proteína Capilar 500 g',1],['Shampoo Bomba de Frutas 500 g',1]]},
+  {id:'amino1',name:'1 Proteína Capilar 500 g',sub:'Rinde 2 a 3 aplicaciones',price:89000,img:'p-amino500.webp',items:[['Proteína Capilar 500 g',1]]}
 ];
 const GORRO={name:'Gorro Térmico',price:29500};
 let sel='super_promo',payMethod='contraentrega',submitting=false;
@@ -293,8 +293,8 @@ function renderOpts(){
     <div class="pr"><b>${fmt(o.price)}</b>${o.was?`<s>${fmt(o.was)}</s>`:''}</div></label>`).join('');
   // Empujón al escoger 1 sola unidad: ofrecer el kit
   $('upsell').innerHTML=sel==='amino1'?`<div class="ups"><b>💡 Antes de seguir…</b>
-    <button type="button" onclick="pick('kit_ritual')">Agrega el Shampoo por solo <b>$38.000 más</b> <s>$51.500</s> →</button>
-    <button type="button" onclick="pick('super_promo')">O llévate <b>2 Proteínas + Shampoo gratis</b> por solo $60.000 más →</button></div>`:'';
+    <button type="button" onclick="pick('kit_ritual')">Agrega el Shampoo por solo <b>$28.000 más</b> <s>$51.500</s> →</button>
+    <button type="button" onclick="pick('super_promo')">O llévate <b>2 Proteínas + Shampoo gratis</b> por solo $50.000 más →</button></div>`:'';
 }
 function pick(id){sel=id;renderOpts();$('main-img').src='/tienda/img/'+cur().img;paint();}
 function paint(){

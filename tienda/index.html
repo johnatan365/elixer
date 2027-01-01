@@ -381,13 +381,13 @@ footer a:hover{color:#fff}
 <script>
 /* ============ CATÁLOGO (mismos precios del catálogo de WhatsApp y las landings) ============ */
 const PRODUCTS=[
-  {id:'amino500',name:'Proteína Capilar 500 g',img:'p-amino500.webp',price:79000,tag:'Más vendido',
+  {id:'amino500',name:'Proteína Capilar 500 g',img:'p-amino500.webp',price:89000,tag:'Más vendido',
    desc:'Aminoácidos que dejan el cabello suave, brillante y muy natural, sin formol. Rinde 2 a 3 aplicaciones.',
    bullets:['Suave, brillante y muy natural','Reduce el frizz, sin formol ni químicos fuertes','Rinde 2 a 3 aplicaciones','Dura hasta 3 meses · retoque cuando quieras','INVIMA NSOC27144-23CO']},
   {id:'amino200',hidden:1,name:'Proteína Capilar 200 g',img:'p-amino200.webp',price:51500, // ya no se vende suelta: solo en Paga 2 lleva 3 y Kit Ritual 200 g
    desc:'La misma fórmula en presentación para empezar. Rinde 1 a 2 aplicaciones.',
    bullets:['Misma fórmula que la de 500 g','Ideal para probar por primera vez','Rinde 1 a 2 aplicaciones','Sin formol ni parabenos']},
-  {id:'bomba',name:'Bomba de Frutas 500 g',img:'p-bomba.webp',price:79000,
+  {id:'bomba',name:'Bomba de Frutas 500 g',img:'p-bomba.webp',price:89000,
    desc:'Repolarizador capilar con frutas: hidrata, repara y devuelve el brillo.',
    bullets:['Hidrata y repara el cabello maltratado','Reduce el frizz','Devuelve el brillo natural','Sin parabenos']},
   {id:'shampoo',name:'Shampoo Bomba de Frutas 500 g',img:'p-shampoo.webp',price:51500,
@@ -395,34 +395,34 @@ const PRODUCTS=[
    bullets:['Sin sal ni parabenos','Limpieza profunda y suave','Prepara el cabello para la proteína','Aroma a frutas']}
 ];
 const COMBOS=[
-  {id:'kit_magico',name:'Kit Mágico',img:'k-magico.webp',price:157000,was:209500,tag:'El favorito',gold:1,
+  {id:'kit_magico',name:'Kit Mágico',img:'k-magico.webp',price:157000,was:229500,tag:'El favorito',gold:1,
    desc:'Proteína Capilar 500 g + Bomba de Frutas 500 g + Shampoo 500 g.',
    bullets:['Proteína Capilar 500 g','Bomba de Frutas 500 g','Shampoo Bomba de Frutas 500 g','La rutina completa de Elixer']},
-  {id:'kit_ritual',name:'Kit Ritual 500 g',img:'k-ritual500.webp',price:117000,was:130500,
+  {id:'kit_ritual',name:'Kit Ritual 500 g',img:'k-ritual500.webp',price:117000,was:140500,
    desc:'Proteína Capilar 500 g + Shampoo 500 g.',
    bullets:['Proteína Capilar 500 g','Shampoo Bomba de Frutas 500 g']},
-  {id:'amino_2x3',name:'Proteína Capilar: paga 2, lleva 3',img:'k-3proteinas.webp',price:158000,was:237000,tag:'Paga 2 lleva 3',gold:1,
+  {id:'amino_2x3',name:'Proteína Capilar: paga 2, lleva 3',img:'k-3proteinas.webp',price:158000,was:267000,tag:'Paga 2 lleva 3',gold:1,
    desc:'3 Proteínas Capilares 500 g al precio de 2.',
    bullets:['3 Proteínas Capilares 500 g','Pagas solo 2','Tratamiento para casi un año, o para compartir']},
   {id:'amino200_2x3',name:'Proteína Capilar 200 g: paga 2, lleva 3',img:'k-3proteinas200.webp',price:103000,was:154500,tag:'Paga 2 lleva 3',
    desc:'3 Proteínas Capilares 200 g al precio de 2.',
    bullets:['3 Proteínas Capilares 200 g','Pagas solo 2','Ideal para empezar o para compartir']},
-  {id:'super_promo',name:'Super Promo: 2 Proteínas + Shampoo gratis',img:'k-superpromo.webp',price:139000,was:209500,tag:'Shampoo gratis',
+  {id:'super_promo',name:'Super Promo: 2 Proteínas + Shampoo gratis',img:'k-superpromo.webp',price:139000,was:229500,tag:'Shampoo gratis',
    desc:'2 Proteínas Capilares 500 g + Shampoo 500 g de regalo.',
    bullets:['2 Proteínas Capilares 500 g','Shampoo Bomba de Frutas 500 g de regalo','Ideal para compartir o para tener tratamiento por más tiempo']},
   {id:'kit_ritual_200',name:'Kit Ritual 200 g',img:'k-ritual200.webp',price:88000,was:103000,
    desc:'Proteína Capilar 200 g + Shampoo 500 g. Para empezar.',
    bullets:['Proteína Capilar 200 g','Shampoo Bomba de Frutas 500 g']},
-  {id:'kit_profesional',name:'Kit Profesional (con Gorro Térmico)',img:'k-profesional.webp',price:139000,was:160000,
+  {id:'kit_profesional',name:'Kit Profesional (con Gorro Térmico)',img:'k-profesional.webp',price:139000,was:170000,
    desc:'Proteína 500 g + Shampoo 500 g + Gorro Térmico.',
    bullets:['Proteína Capilar 500 g','Shampoo Bomba de Frutas 500 g','Gorro Térmico: el calor ayuda a que la proteína penetre mejor']},
-  {id:'kit_transformacion',name:'Kit Transformación (con Cepillo)',img:'k-transformacion.webp',price:155000,was:175500,
+  {id:'kit_transformacion',name:'Kit Transformación (con Cepillo)',img:'k-transformacion.webp',price:155000,was:185500,
    desc:'Proteína 500 g + Shampoo 500 g + Cepillo Secador de Aguacate.',
    bullets:['Proteína Capilar 500 g','Shampoo Bomba de Frutas 500 g','Cepillo Secador de Aguacate 2000 W: seca y modela en un paso']},
-  {id:'bomba_shampoo',name:'Bomba de Frutas + Shampoo',img:'k-bomba-shampoo.webp',price:117000,was:130500,
+  {id:'bomba_shampoo',name:'Bomba de Frutas + Shampoo',img:'k-bomba-shampoo.webp',price:117000,was:140500,
    desc:'Bomba de Frutas 500 g + Shampoo 500 g.',
    bullets:['Bomba de Frutas 500 g','Shampoo Bomba de Frutas 500 g']},
-  {id:'dos_bombas_shampoo',name:'2 Bombas de Frutas + Shampoo gratis',img:'k-2bombas-shampoo.webp',price:139000,was:209500,tag:'Shampoo gratis',
+  {id:'dos_bombas_shampoo',name:'2 Bombas de Frutas + Shampoo gratis',img:'k-2bombas-shampoo.webp',price:139000,was:229500,tag:'Shampoo gratis',
    desc:'2 Bombas de Frutas 500 g + Shampoo 500 g de regalo.',
    bullets:['2 Bombas de Frutas 500 g','Shampoo Bomba de Frutas 500 g de regalo']}
 ];
@@ -496,14 +496,14 @@ function total(){
 function badge(){const n=count();$('badge').textContent=n;$('badge').style.display=n?'flex':'none';}
 /* ===== COMBOS AUTOMÁTICOS: si los productos sueltos arman un combo igual o más barato, se convierten solos ===== */
 const PACKS=[ // en orden de prioridad; 'units' = lo que la clienta pidió (el Shampoo de regalo no cuenta)
-  {id:'amino_2x3',units:{amino500:3},msg:'Proteína paga 2 lleva 3: ahorras $79.000'},
+  {id:'amino_2x3',units:{amino500:3},msg:'Proteína paga 2 lleva 3: ahorras $109.000'},
   {id:'amino200_2x3',units:{amino200:3},msg:'Proteína 200 g paga 2 lleva 3: ahorras $51.500'},
-  {id:'kit_magico',units:{amino500:1,bomba:1,shampoo:1},msg:'Kit Mágico: ahorras $52.500'},
-  {id:'super_promo',units:{amino500:2},msg:'Super Promo: ahorras $19.000 y te regalamos el Shampoo 🎁'},
-  {id:'dos_bombas_shampoo',units:{bomba:2},msg:'2 Bombas: ahorras $19.000 y te regalamos el Shampoo 🎁'},
-  {id:'kit_ritual',units:{amino500:1,shampoo:1},msg:'Kit Ritual 500 g: ahorras $13.500'},
+  {id:'kit_magico',units:{amino500:1,bomba:1,shampoo:1},msg:'Kit Mágico: ahorras $72.500'},
+  {id:'super_promo',units:{amino500:2},msg:'Super Promo: ahorras $39.000 y te regalamos el Shampoo 🎁'},
+  {id:'dos_bombas_shampoo',units:{bomba:2},msg:'2 Bombas: ahorras $39.000 y te regalamos el Shampoo 🎁'},
+  {id:'kit_ritual',units:{amino500:1,shampoo:1},msg:'Kit Ritual 500 g: ahorras $23.500'},
   {id:'kit_ritual_200',units:{amino200:1,shampoo:1},msg:'Kit Ritual 200 g: ahorras $15.000'},
-  {id:'bomba_shampoo',units:{bomba:1,shampoo:1},msg:'Bomba de Frutas + Shampoo: ahorras $13.500'}
+  {id:'bomba_shampoo',units:{bomba:1,shampoo:1},msg:'Bomba de Frutas + Shampoo: ahorras $23.500'}
 ];
 let promoMsg='';
 function optimizeCart(){
